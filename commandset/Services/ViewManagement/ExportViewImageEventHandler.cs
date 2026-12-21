@@ -28,7 +28,7 @@ namespace RevitMCPCommandSet.Services.ViewManagement
             try
             {
                 var doc = app.ActiveUIDocument.Document;
-                var view = _viewId > 0 ? doc.GetElement(ElementIdExtensions.FromLong(_viewId)) as View : doc.ActiveView;
+                var view = _viewId > 0 ? doc.GetElement(Utils.ElementIdExtensions.FromLong(_viewId)) as View : doc.ActiveView;
                 if (view == null || !view.CanBePrinted)
                     throw new ArgumentException("Not a view or sheet that Revit can export as an image");
 

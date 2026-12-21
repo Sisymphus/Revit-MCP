@@ -35,7 +35,7 @@ namespace RevitMCPCommandSet.Services.ViewManagement
             try
             {
                 var doc = app.ActiveUIDocument.Document;
-                var element = _parentViewId > 0 ? doc.GetElement(ElementIdExtensions.FromLong(_parentViewId)) : doc.ActiveView;
+                var element = _parentViewId > 0 ? doc.GetElement(Utils.ElementIdExtensions.FromLong(_parentViewId)) : doc.ActiveView;
                 if (!(element is ViewPlan parent) || parent.IsTemplate)
                     throw new ArgumentException("The parent view must be a plan view");
 
@@ -69,7 +69,7 @@ namespace RevitMCPCommandSet.Services.ViewManagement
                                 view.Name = zone.Name;
                                 view.Scale = _scale > 0 ? _scale : parent.Scale;
                                 if (_viewTemplateId > 0)
-                                    view.ViewTemplateId = ElementIdExtensions.FromLong(_viewTemplateId);
+                                    view.ViewTemplateId = Utils.ElementIdExtensions.FromLong(_viewTemplateId);
 
                                 zoneTx.Commit();
                                 usedNames.Add(zone.Name);
