@@ -118,7 +118,8 @@ jobs:
               Copy-Item -Path 'server/package.json' -Destination "$serverDest/package.json" -Force
 
               # Include installer scripts for one-click install/uninstall
-              Copy-Item -Path 'INSTALLA.bat' -Destination "$addinDir/INSTALLA.bat" -Force
+              # Each ZIP holds DLLs for one Revit version, so it must install into that one only.
+              (Get-Content 'INSTALLA.bat') -replace 'REVIT_YEAR', $rv.Year | Set-Content "$addinDir/INSTALLA.bat"
               Copy-Item -Path 'DISINSTALLA.bat' -Destination "$addinDir/DISINSTALLA.bat" -Force
               if (Test-Path 'scripts') {
                 Copy-Item -Path 'scripts' -Destination "$addinDir/scripts" -Recurse -Force
@@ -140,6 +141,28 @@ jobs:
           if ($zips.Count -lt 5) {
               Write-Host "Note: $($zips.Count) ZIP files created (Revit 2027 SDK may not be available yet)"
           }
+        shell: pwsh
+
+      - name: Test the 2026 installer
+        run: |
+          $env:APPDATA = "$env:RUNNER_TEMP\app data"
+          $addins = "$env:APPDATA\Autodesk\Revit\Addins"
+          New-Item -ItemType Directory -Force "$addins\2024", "$addins\2026", "$env:APPDATA\Claude" | Out-Null
+          Expand-Archive (Get-Item release-assets/*Revit2026.zip) "$env:RUNNER_TEMP\unzipped 2026"
+          cmd /c "`"$env:RUNNER_TEMP\unzipped 2026\INSTALLA.bat`" < nul"
+
+          if (Get-ChildItem "$addins\2024") { throw 'Installed into Revit 2024 as well' }
+          if (-not (Test-Path "$addins\2026\mcp-servers-for-revit.addin")) { throw 'Not installed into Revit 2026' }
+          $entry = (Get-Content "$env:APPDATA\Claude\claude_desktop_config.json" -Raw | ConvertFrom-Json).mcpServers.'revit-mcp'
+          Write-Host "Claude Desktop entry: $($entry.command) $($entry.args)"
+
+          $server = "$addins\2026\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"
+          $requests = @(
+            '{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}',
+            '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
+          $answer = $requests | & "$server\runtime\node.exe" "$server\build\index.js" 2>$null | Select-Object -Last 1 | ConvertFrom-Json
+          Write-Host "Installed server offers $($answer.result.tools.Count) tools"
+          if ($answer.result.tools.name -notcontains 'run_dynamo_graph') { throw 'Installed server lacks the Dynamo tools' }
         shell: pwsh
 
       - name: Upload test build
