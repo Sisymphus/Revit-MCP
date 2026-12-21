@@ -41,7 +41,6 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
         // Wait for completion - IWaitableExternalEventHandler implementation
         public bool WaitForCompletion(int timeoutMilliseconds = 10000)
         {
-            _resetEvent.Reset();
             return _resetEvent.WaitOne(timeoutMilliseconds);
         }
 
@@ -49,8 +48,10 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
         {
             try
             {
-                var doc = app.ActiveUIDocument.Document;
                 ResultInfo = new ExecutionResultInfo();
+                var doc = app.ActiveUIDocument?.Document;
+                if (doc == null && _transactionMode != TransactionModeNone)
+                    throw new InvalidOperationException("No document is open in Revit");
 
                 if (_transactionMode == TransactionModeNone)
                 {
@@ -58,7 +59,8 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
                     var result = CompileAndExecuteCode(
                         code: _generatedCode,
                         doc: doc,
-                        parameters: _executionParameters
+                        parameters: _executionParameters,
+                        uiapp: app
                     );
 
                     ResultInfo.Success = true;
@@ -74,7 +76,8 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
                         var result = CompileAndExecuteCode(
                             code: _generatedCode,
                             doc: doc,
-                            parameters: _executionParameters
+                            parameters: _executionParameters,
+                            uiapp: app
                         );
 
                         transaction.Commit();
@@ -86,8 +89,10 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
             }
             catch (Exception ex)
             {
+                // Reflection hides the real error of the user code behind this wrapper.
+                var cause = (ex as TargetInvocationException)?.InnerException ?? ex;
                 ResultInfo.Success = false;
-                ResultInfo.ErrorMessage = $"Execution failed: {ex.Message}";
+                ResultInfo.ErrorMessage = $"Execution failed: {cause.GetType().Name}: {cause.Message}";
             }
             finally
             {
@@ -96,7 +101,7 @@ namespace RevitMCPCommandSet.Commands.ExecuteDynamicCode
             }
         }
 
-        private object CompileAndExecuteCode(string code, Document doc, object[] parameters)
+        private object CompileAndExecuteCode(string code, Document doc, object[] parameters, UIApplication uiapp)
         {
             // Wrap code with a standardized entry point
             var wrappedCode = $@"
@@ -110,7 +115,7 @@ namespace AIGeneratedCode
 {{
     public static class CodeExecutor
     {{
-        public static object Execute(Document document, object[] parameters)
+        public static object Execute(Document document, object[] parameters, UIApplication uiapp)
         {{
             // User code entry point
             {code}
@@ -157,7 +162,7 @@ namespace AIGeneratedCode
                 var executorType = assembly.GetType("AIGeneratedCode.CodeExecutor");
                 var executeMethod = executorType.GetMethod("Execute");
 
-                return executeMethod.Invoke(null, new object[] { doc, parameters });
+                return executeMethod.Invoke(null, new object[] { doc, parameters, uiapp });
             }
         }
 

@@ -7,7 +7,7 @@ import { rawToolResponse, rawToolError } from "../utils/compactTool.js";
 export function registerSendCodeToRevitTool(server: McpServer) {
   server.tool(
     "send_code_to_revit",
-    "Execute custom C# code in Revit. Your code runs inside a static method with signature: `public static object Execute(Document document, object[] parameters)`. Available variables: `document` (Autodesk.Revit.DB.Document — the active document), `parameters` (object[] — optional args). Auto-imported namespaces: System, System.Linq, Autodesk.Revit.DB, Autodesk.Revit.UI, System.Collections.Generic. Use `return` to send results back. In 'auto' mode your code runs inside a Transaction; use 'none' to manage transactions yourself.",
+    "Execute custom C# code in Revit. Your code runs inside a static method with signature: `public static object Execute(Document document, object[] parameters, UIApplication uiapp)`. Available variables: `document` (Autodesk.Revit.DB.Document — the active document, null if none is open and transactionMode is 'none'), `uiapp` (Autodesk.Revit.UI.UIApplication — selection, views, any UI API, and built-in commands through uiapp.PostCommand), `parameters` (object[] — optional args). Auto-imported namespaces: System, System.Linq, Autodesk.Revit.DB, Autodesk.Revit.UI, System.Collections.Generic. Use `return` to send results back. In 'auto' mode your code runs inside a Transaction; use 'none' to manage transactions yourself.",
     {
       code: z
         .string()

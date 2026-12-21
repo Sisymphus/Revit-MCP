@@ -47,6 +47,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     if (_handler.MaterialId == null && string.IsNullOrEmpty(_handler.MaterialName))
                         throw new ArgumentException("materialId or materialName is required");
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

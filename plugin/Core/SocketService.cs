@@ -209,6 +209,10 @@ namespace revit_mcp_plugin.Core
                 _listener?.Stop();
                 _listener = null;
 
+                // A stale file would send the MCP server to whichever Revit version uses the port next.
+                File.Delete(Path.Combine(
+                    Path.GetDirectoryName(typeof(SocketService).Assembly.Location), "mcp-port.txt"));
+
                 if(_listenerThread!=null && _listenerThread.IsAlive)
                 {
                     _listenerThread.Join(1000);
@@ -252,6 +256,8 @@ namespace revit_mcp_plugin.Core
             TcpClient tcpClient = (TcpClient)clientObj;
             NetworkStream stream = tcpClient.GetStream();
             StringBuilder messageBuffer = new StringBuilder();
+            // Stateful: a multi-byte character may be split across two reads.
+            Decoder decoder = Encoding.UTF8.GetDecoder();
 
             try
             {
@@ -273,7 +279,9 @@ namespace revit_mcp_plugin.Core
                     if (bytesRead == 0)
                         break;
 
-                    messageBuffer.Append(Encoding.UTF8.GetString(buffer, 0, bytesRead));
+                    char[] chars = new char[decoder.GetCharCount(buffer, 0, bytesRead)];
+                    decoder.GetChars(buffer, 0, bytesRead, chars, 0);
+                    messageBuffer.Append(chars);
 
                     // Process all complete newline-delimited messages in the buffer.
                     string bufferContent = messageBuffer.ToString();
@@ -285,6 +293,14 @@ namespace revit_mcp_plugin.Core
 
                         if (string.IsNullOrEmpty(message))
                             continue;
+
+                        // Not JSON-RPC. Hang up: a web page can POST to localhost, and the JSON in
+                        // an HTTP body would otherwise be executed (including send_code_to_revit).
+                        if (message[0] != '{')
+                        {
+                            McpLogger.Warn("SocketService", "Rejected a non JSON-RPC client");
+                            return;
+                        }
 
                         System.Diagnostics.Trace.WriteLine($"Received message: {message}");
                         string response = ProcessJsonRPCRequest(message);
@@ -337,11 +353,24 @@ namespace revit_mcp_plugin.Core
                 }
 
                 // Execute command.
+                UnattendedGuard.Begin();
                 try
                 {
                     var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                     object result = command.Execute(request.GetParamsObject(), request.Id);
                     stopwatch.Stop();
+
+                    JToken payload = result == null ? JValue.CreateNull() : JToken.FromObject(result);
+
+                    // Commands ignore the commit status, so they would report success here.
+                    if (UnattendedGuard.RolledBack)
+                        throw new InvalidOperationException(
+                            "Revit rolled back at least one transaction, check the model before continuing. " +
+                            $"Command output: {payload.ToString(Formatting.None)}");
+
+                    string[] revitMessages = UnattendedGuard.Messages;
+                    if (revitMessages.Length > 0 && payload is JObject payloadObject)
+                        payloadObject["revitMessages"] = new JArray(revitMessages);
 
                     // Log to dockable panel
                     try
@@ -351,7 +380,7 @@ namespace revit_mcp_plugin.Core
                     }
                     catch { }
 
-                    return CreateSuccessResponse(request.Id, result);
+                    return CreateSuccessResponse(request.Id, payload);
                 }
                 catch (Exception ex)
                 {
@@ -365,8 +394,11 @@ namespace revit_mcp_plugin.Core
                     }
                     catch { }
 
+                    string[] revitMessages = UnattendedGuard.Messages;
+                    string detail = revitMessages.Length == 0
+                        ? "" : $" Revit said: {string.Join(" | ", revitMessages)}.";
                     return CreateErrorResponse(request.Id, JsonRPCErrorCodes.InternalError,
-                        $"Command '{request.Method}' failed: {ex.Message}. Check the MCP log for details.");
+                        $"Command '{request.Method}' failed: {ex.Message}.{detail} Check the MCP log for details.");
                 }
             }
             catch (JsonException)

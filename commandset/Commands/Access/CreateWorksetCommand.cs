@@ -29,6 +29,7 @@ namespace RevitMCPCommandSet.Commands.Access
 
                     _handler.WorksetName = name;
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

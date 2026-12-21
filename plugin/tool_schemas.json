@@ -1314,6 +1314,67 @@
     }
   },
   {
+    "name": "create_dynamo_graph",
+    "description": "Create a Dynamo graph (.dyn) with a Python node and named input nodes wired to IN[0], IN[1], ... Existing files are never overwritten.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "\\.dyn$",
+          "description": "Full path of the new .dyn file"
+        },
+        "pythonCode": {
+          "type": "string",
+          "description": "Python script. Assign the result to OUT."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Label of the input node"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "Default value"
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "default": [],
+          "description": "In the order of IN[0], IN[1], ..."
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "CPython3",
+            "PythonNet3",
+            "IronPython2"
+          ],
+          "default": "CPython3",
+          "description": "Must be installed in Dynamo (default: CPython3, included with Revit 2023 to 2026)"
+        }
+      },
+      "required": [
+        "path",
+        "pythonCode"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
     "name": "create_elevations_from_rooms",
     "description": "Create interior elevation views for rooms (N/S/E/W).",
     "input_schema": {
@@ -1827,6 +1888,76 @@
       },
       "required": [
         "categoryName"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "create_partial_plans",
+    "description": "Create partial plan views (PARSIAL) as callouts of a parent plan, one per grid zone. Existing views with the same name are never changed.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the new view, e.g. 'PARSIAL 1'"
+              },
+              "gridsA": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "First and last grid in one direction, e.g. ['A','D']"
+              },
+              "gridsB": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "First and last grid in the other direction, e.g. ['1','5']"
+              }
+            },
+            "required": [
+              "name",
+              "gridsA",
+              "gridsB"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "One entry per partial plan"
+        },
+        "parentViewId": {
+          "type": "number",
+          "description": "Parent plan view ID (default: the active view)"
+        },
+        "offset": {
+          "type": "number",
+          "default": 1000,
+          "description": "Margin beyond the grids in mm (default: 1000)"
+        },
+        "scale": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "View scale, 50 = 1:50 (default: same as parent)"
+        },
+        "viewTemplateId": {
+          "type": "number",
+          "description": "View template ID to apply"
+        }
+      },
+      "required": [
+        "zones"
       ],
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-07/schema#"
@@ -3461,6 +3592,28 @@
     }
   },
   {
+    "name": "export_view_image",
+    "description": "Render a view or sheet and return it as an image, to check layout visually without a screen capture.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "viewId": {
+          "type": "number",
+          "description": "View or sheet ID (default: the active view)"
+        },
+        "pixelSize": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 4000,
+          "default": 1600,
+          "description": "Image width in pixels (default: 1600)"
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
     "name": "filter_by_parameter_value",
     "description": "Filter and select elements by parameter value conditions.",
     "input_schema": {
@@ -4197,6 +4350,24 @@
     }
   },
   {
+    "name": "inspect_dynamo_graph",
+    "description": "Read a Dynamo graph (.dyn): its nodes, input values and Python code. Does not need Revit.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Full path of the .dyn file"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
     "name": "lines_per_view_count",
     "description": "Count detail lines and model lines per view across the project. Helps identify views with excessive line work that may impact performance. Results sorted by total line count descending.",
     "input_schema": {
@@ -4337,6 +4508,46 @@
           "description": "If true, select the elements in the current Revit view"
         }
       },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "manage_documents",
+    "description": "List, open, activate, save, save as or close Revit documents. Never overwrites another file, and refuses to save a file from an older Revit version in place.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "list",
+            "open",
+            "activate",
+            "save",
+            "save_as",
+            "close"
+          ],
+          "description": "save and save_as work on the active document; close cannot close the active one"
+        },
+        "path": {
+          "type": "string",
+          "description": "Full path (open, save_as), or path or title of an open document (activate, close)"
+        },
+        "detach": {
+          "type": "boolean",
+          "default": true,
+          "description": "open: detach a workshared model from its central file (default: true)"
+        },
+        "discardChanges": {
+          "type": "boolean",
+          "default": false,
+          "description": "close: throw away unsaved changes"
+        }
+      },
+      "required": [
+        "action"
+      ],
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-07/schema#"
     }
@@ -5327,6 +5538,36 @@
     }
   },
   {
+    "name": "run_dynamo_graph",
+    "description": "Run a Dynamo graph (.dyn) on the active document without opening the Dynamo window. Returns node problems and the values at the end of the graph.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Full path of the .dyn file"
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "default": {},
+          "description": "Input values by node name or node ID. The file itself is not changed."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
     "name": "save_selection",
     "description": "Save the current element selection with a name for later recall.",
     "input_schema": {
@@ -5411,7 +5652,7 @@
   },
   {
     "name": "send_code_to_revit",
-    "description": "Execute custom C# code in Revit. Your code runs inside a static method with signature: `public static object Execute(Document document, object[] parameters)`. Available variables: `document` (Autodesk.Revit.DB.Document — the active document), `parameters` (object[] — optional args). Auto-imported namespaces: System, System.Linq, Autodesk.Revit.DB, Autodesk.Revit.UI, System.Collections.Generic. Use `return` to send results back. In 'auto' mode your code runs inside a Transaction; use 'none' to manage transactions yourself.",
+    "description": "Execute custom C# code in Revit. Your code runs inside a static method with signature: `public static object Execute(Document document, object[] parameters, UIApplication uiapp)`. Available variables: `document` (Autodesk.Revit.DB.Document — the active document, null if none is open and transactionMode is 'none'), `uiapp` (Autodesk.Revit.UI.UIApplication — selection, views, any UI API, and built-in commands through uiapp.PostCommand), `parameters` (object[] — optional args). Auto-imported namespaces: System, System.Linq, Autodesk.Revit.DB, Autodesk.Revit.UI, System.Collections.Generic. Use `return` to send results back. In 'auto' mode your code runs inside a Transaction; use 'none' to manage transactions yourself.",
     "input_schema": {
       "type": "object",
       "properties": {

@@ -12,9 +12,11 @@ namespace RevitMCPCommandSet.Services
         public string WorksetName { get; set; }
         public AIResult<object> Result { get; private set; }
 
+        // Must run before the event is raised: resetting inside WaitForCompletion loses a fast completion.
+        public void PrepareToWait() => _resetEvent.Reset();
+
         public bool WaitForCompletion(int timeoutMilliseconds = 10000)
         {
-            _resetEvent.Reset();
             return _resetEvent.WaitOne(timeoutMilliseconds);
         }
 

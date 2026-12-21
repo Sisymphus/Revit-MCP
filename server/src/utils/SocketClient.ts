@@ -15,6 +15,7 @@ export class RevitClientConnection {
     this.host = host;
     this.port = port;
     this.socket = new net.Socket();
+    this.socket.setEncoding("utf8"); // keeps characters split across chunks intact
     this.setupSocketListeners();
   }
 

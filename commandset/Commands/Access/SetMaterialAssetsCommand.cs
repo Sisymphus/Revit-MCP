@@ -47,6 +47,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.Permeability = parameters?["permeability"]?.Value<double>();
                     _handler.Porosity = parameters?["porosity"]?.Value<double>();
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

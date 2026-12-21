@@ -34,6 +34,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.WorksetName = worksetName;
                     _handler.MoveToWorksetName = moveToWorksetName;
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

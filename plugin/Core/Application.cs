@@ -18,6 +18,8 @@ namespace revit_mcp_plugin.Core
             var pluginDir = Path.GetDirectoryName(typeof(Application).Assembly.Location);
             McpLogger.Initialize(pluginDir);
             McpLogger.Info("Application", "Plugin starting");
+            UnattendedGuard.Register(application);
+            application.ControlledApplication.ApplicationInitialized += StartServer;
 
             // Auto-configure Claude Desktop on first run (silent, never crashes)
             ClaudeDesktopConfigurator.EnsureConfigured();
@@ -58,7 +60,29 @@ namespace revit_mcp_plugin.Core
             mcp_settings_pushButtonData.LargeImage = new BitmapImage(new Uri("/RevitMCPPlugin;component/Core/Ressources/settings-32.png", UriKind.RelativeOrAbsolute));
             mcpPanel.AddItem(mcp_settings_pushButtonData);
 
+            PushButtonData confirmButtonData = new PushButtonData("ID_EXCMD_TOGGLE_AUTO_CONFIRM", "Auto\r\n Confirm",
+                Assembly.GetExecutingAssembly().Location, "revit_mcp_plugin.Core.ToggleAutoConfirm");
+            confirmButtonData.ToolTip = "Let the AI delete and change elements without asking in Revit, until Revit closes";
+            confirmButtonData.Image = new BitmapImage(new Uri("/RevitMCPPlugin;component/Core/Ressources/settings-16.png", UriKind.RelativeOrAbsolute));
+            confirmButtonData.LargeImage = new BitmapImage(new Uri("/RevitMCPPlugin;component/Core/Ressources/settings-32.png", UriKind.RelativeOrAbsolute));
+            mcpPanel.AddItem(confirmButtonData);
+
             return Result.Succeeded;
+        }
+
+        // Starts with Revit, so a remote session does not need someone to press the switch.
+        private static void StartServer(object sender, Autodesk.Revit.DB.Events.ApplicationInitializedEventArgs e)
+        {
+            try
+            {
+                var app = (Autodesk.Revit.ApplicationServices.Application)sender;
+                SocketService.Instance.Initialize(new UIApplication(app));
+                SocketService.Instance.Start();
+            }
+            catch (Exception ex)
+            {
+                McpLogger.Error("Application", "Server did not start with Revit, use the MCP Switch", ex);
+            }
         }
 
         public Result OnShutdown(UIControlledApplication application)

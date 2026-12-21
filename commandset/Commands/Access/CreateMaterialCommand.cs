@@ -34,6 +34,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.Smoothness = parameters?["smoothness"]?.Value<int>();
                     _handler.MaterialClassName = parameters?["materialClass"]?.Value<string>();
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

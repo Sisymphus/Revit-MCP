@@ -34,6 +34,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.CurrentName = currentName;
                     _handler.NewName = newName;
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;

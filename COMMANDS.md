@@ -350,6 +350,26 @@ Control crop box: enable/disable, set bounds from elements or coordinates.
 { "minXMm": -10000, "minYMm": -5000, "maxXMm": 10000, "maxYMm": 5000, "cropActive": true }
 ```
 
+### `manage_documents`
+`list`, `open`, `activate`, `save`, `save_as`, `close`. Never overwrites another file, and refuses to save a file from an older Revit version in place.
+
+### `create_dynamo_graph`, `inspect_dynamo_graph`, `run_dynamo_graph`
+Create a `.dyn` file around a Python script, read one, and run one on the active document without the Dynamo window.
+
+```json
+{"path": "D:\\Graphs\\Sheets.dyn", "inputs": {"Scale": 50, "Prefix": "ARC"}}
+```
+
+### `create_partial_plans`
+Creates partial plans as callouts of a parent plan, one per grid zone. Existing views are never changed.
+
+```json
+{"parentViewId": 123, "scale": 50, "zones": [{"name": "PARSIAL 1", "gridsA": ["A", "D"], "gridsB": ["1", "5"]}]}
+```
+
+### `export_view_image`
+Renders a view or sheet and returns it as an image.
+
 ### `navigate_view`
 Activate views, zoom to fit, zoom to elements, zoom in/out, close.
 ```json

@@ -26,6 +26,7 @@ import * as CreateCalloutFromRooms from "./create_callout_from_rooms.js";
 import * as CreateColorLegend from "./create_color_legend.js";
 import * as CreateDimensions from "./create_dimensions.js";
 import * as CreateDoorScheduleByRoom from "./create_door_schedule_by_room.js";
+import * as CreateDynamoGraph from "./create_dynamo_graph.js";
 import * as CreateElevationsFromRooms from "./create_elevations_from_rooms.js";
 import * as CreateFilledRegion from "./create_filled_region.js";
 import * as CreateFloor from "./create_floor.js";
@@ -34,6 +35,7 @@ import * as CreateLevel from "./create_level.js";
 import * as CreateLineBasedElement from "./create_line_based_element.js";
 import * as CreateMaterial from "./create_material.js";
 import * as CreateMaterialTakeoffSchedule from "./create_material_takeoff_schedule.js";
+import * as CreatePartialPlans from "./create_partial_plans.js";
 import * as CreatePlaceholderSheets from "./create_placeholder_sheets.js";
 import * as CreatePointBasedElement from "./create_point_based_element.js";
 import * as CreateRevision from "./create_revision.js";
@@ -66,6 +68,7 @@ import * as ExportRoomData from "./export_room_data.js";
 import * as ExportSchedule from "./export_schedule.js";
 import * as ExportSharedParameterFile from "./export_shared_parameter_file.js";
 import * as ExportToExcel from "./export_to_excel.js";
+import * as ExportViewImage from "./export_view_image.js";
 import * as FilterByParameterValue from "./filter_by_parameter_value.js";
 import * as FindUndimensionedElements from "./find_undimensioned_elements.js";
 import * as FindUntaggedElements from "./find_untagged_elements.js";
@@ -90,11 +93,13 @@ import * as GetWarnings from "./get_warnings.js";
 import * as GetWorksets from "./get_worksets.js";
 import * as ImportFromExcel from "./import_from_excel.js";
 import * as ImportTable from "./import_table.js";
+import * as InspectDynamoGraph from "./inspect_dynamo_graph.js";
 import * as LinesPerViewCount from "./lines_per_view_count.js";
 import * as ListFamilySizes from "./list_family_sizes.js";
 import * as ListSchedulableFields from "./list_schedulable_fields.js";
 import * as LoadFamily from "./load_family.js";
 import * as LoadSelection from "./load_selection.js";
+import * as ManageDocuments from "./manage_documents.js";
 import * as ManageLinks from "./manage_links.js";
 import * as NavigateView from "./navigate_view.js";
 import * as ManageProjectParameters from "./manage_project_parameters.js";
@@ -113,6 +118,7 @@ import * as RenameFamilies from "./rename_families.js";
 import * as RenameViews from "./rename_views.js";
 import * as RenameWorkset from "./rename_workset.js";
 import * as RenumberElements from "./renumber_elements.js";
+import * as RunDynamoGraph from "./run_dynamo_graph.js";
 import * as SaveSelection from "./save_selection.js";
 import * as SayHello from "./say_hello.js";
 import * as SectionBoxFromSelection from "./section_box_from_selection.js";
@@ -167,6 +173,7 @@ export async function registerTools(server: McpServer) {
     { name: "create_color_legend", module: CreateColorLegend },
     { name: "create_dimensions", module: CreateDimensions },
     { name: "create_door_schedule_by_room", module: CreateDoorScheduleByRoom },
+    { name: "create_dynamo_graph", module: CreateDynamoGraph },
     { name: "create_elevations_from_rooms", module: CreateElevationsFromRooms },
     { name: "create_filled_region", module: CreateFilledRegion },
     { name: "create_floor", module: CreateFloor },
@@ -175,6 +182,7 @@ export async function registerTools(server: McpServer) {
     { name: "create_line_based_element", module: CreateLineBasedElement },
     { name: "create_material", module: CreateMaterial },
     { name: "create_material_takeoff_schedule", module: CreateMaterialTakeoffSchedule },
+    { name: "create_partial_plans", module: CreatePartialPlans },
     { name: "create_placeholder_sheets", module: CreatePlaceholderSheets },
     { name: "create_point_based_element", module: CreatePointBasedElement },
     { name: "create_revision", module: CreateRevision },
@@ -207,6 +215,7 @@ export async function registerTools(server: McpServer) {
     { name: "export_schedule", module: ExportSchedule },
     { name: "export_shared_parameter_file", module: ExportSharedParameterFile },
     { name: "export_to_excel", module: ExportToExcel },
+    { name: "export_view_image", module: ExportViewImage },
     { name: "filter_by_parameter_value", module: FilterByParameterValue },
     { name: "find_undimensioned_elements", module: FindUndimensionedElements },
     { name: "find_untagged_elements", module: FindUntaggedElements },
@@ -231,11 +240,13 @@ export async function registerTools(server: McpServer) {
     { name: "get_worksets", module: GetWorksets },
     { name: "import_from_excel", module: ImportFromExcel },
     { name: "import_table", module: ImportTable },
+    { name: "inspect_dynamo_graph", module: InspectDynamoGraph },
     { name: "lines_per_view_count", module: LinesPerViewCount },
     { name: "list_family_sizes", module: ListFamilySizes },
     { name: "list_schedulable_fields", module: ListSchedulableFields },
     { name: "load_family", module: LoadFamily },
     { name: "load_selection", module: LoadSelection },
+    { name: "manage_documents", module: ManageDocuments },
     { name: "manage_links", module: ManageLinks },
     { name: "navigate_view", module: NavigateView },
     { name: "manage_project_parameters", module: ManageProjectParameters },
@@ -254,6 +265,7 @@ export async function registerTools(server: McpServer) {
     { name: "rename_views", module: RenameViews },
     { name: "rename_workset", module: RenameWorkset },
     { name: "renumber_elements", module: RenumberElements },
+    { name: "run_dynamo_graph", module: RunDynamoGraph },
     { name: "save_selection", module: SaveSelection },
     { name: "say_hello", module: SayHello },
     { name: "section_box_from_selection", module: SectionBoxFromSelection },

@@ -31,6 +31,7 @@ namespace RevitMCPCommandSet.Commands.Access
                     _handler.CategoryFilter = parameters?["categoryFilter"]?.ToObject<List<string>>();
                     _handler.MaxElements = parameters?["maxElements"]?.Value<int>() ?? 500;
 
+                    _handler.PrepareToWait();
                     if (RaiseAndWaitForCompletion(120000))
                     {
                         return _handler.Result;
