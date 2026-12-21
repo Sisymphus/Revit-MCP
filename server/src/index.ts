@@ -11,6 +11,13 @@ const { version } = require("../package.json");
 const server = new McpServer({
   name: "mcp-server-for-revit",
   version,
+}, {
+  instructions: `Civil and structural work in Revit, often requested in Indonesian.
+Terms: pondasi/pile cap = foundation, sloof = tie beam, kolom (K) = column, balok (B) = beam, pelat (S) = slab, tulangan = rebar, mutu beton (K-300, fc' 25 MPa) = concrete grade, elevasi = level, as/grid = grid.
+Dimensions such as 300x600 are width x depth in mm. K-grades are cube strength in kg/cm2, not fc' in MPa.
+Before creating: read levels, grids and family types, and always pass the ID of the exact type, because a missing type falls back to another one. Ask when a size, level, grade or type is unclear, never guess it.
+After creating or changing: read the values back, then use export_view_image with highlightIds from "changed" to show the result.
+Checks compare modelled values with rules. They do not replace structural analysis or the engineer's approval; name the clause behind each limit, and say when it is not verified.`,
 });
 
 // Start server

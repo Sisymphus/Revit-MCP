@@ -15,6 +15,7 @@ import * as BulkModifyParameterValues from "./bulk_modify_parameter_values.js";
 import * as CalculateRai from "./calculate_rai.js";
 import * as CadLinkCleanup from "./cad_link_cleanup.js";
 import * as ChangeElementType from "./change_element_type.js";
+import * as CheckDesignParameters from "./check_design_parameters.js";
 import * as CheckFamilyHealth from "./check_family_health.js";
 import * as CheckModelHealth from "./check_model_health.js";
 import * as ClashDetection from "./clash_detection.js";
@@ -134,6 +135,7 @@ import * as SetCompoundStructure from "./set_compound_structure.js";
 import * as SetElementWorkset from "./set_element_workset.js";
 import * as StoreProjectData from "./store_project_data.js";
 import * as StoreRoomData from "./store_room_data.js";
+import * as StructuralTakeoff from "./structural_takeoff.js";
 import * as SyncCsvParameters from "./sync_csv_parameters.js";
 import * as TagAllRooms from "./tag_all_rooms.js";
 import * as TagAllWalls from "./tag_all_walls.js";
@@ -162,6 +164,7 @@ export async function registerTools(server: McpServer) {
     { name: "calculate_rai", module: CalculateRai },
     { name: "cad_link_cleanup", module: CadLinkCleanup },
     { name: "change_element_type", module: ChangeElementType },
+    { name: "check_design_parameters", module: CheckDesignParameters },
     { name: "check_family_health", module: CheckFamilyHealth },
     { name: "check_model_health", module: CheckModelHealth },
     { name: "clash_detection", module: ClashDetection },
@@ -281,6 +284,7 @@ export async function registerTools(server: McpServer) {
     { name: "set_element_workset", module: SetElementWorkset },
     { name: "store_project_data", module: StoreProjectData },
     { name: "store_room_data", module: StoreRoomData },
+    { name: "structural_takeoff", module: StructuralTakeoff },
     { name: "sync_csv_parameters", module: SyncCsvParameters },
     { name: "tag_all_rooms", module: TagAllRooms },
     { name: "tag_all_walls", module: TagAllWalls },

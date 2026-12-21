@@ -40,6 +40,9 @@
         <OutputPath>bin\$(Configuration.Split(' ')[0])\$(RevitVersion)\</OutputPath>
         <EnableDynamicLoading>true</EnableDynamicLoading>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(RevitVersion)' &gt;= '2024'">
+        <DefineConstants>$(DefineConstants);REVIT2024_OR_GREATER</DefineConstants>
+    </PropertyGroup>
     <PropertyGroup>
         <StartAction>Program</StartAction>
         <StartProgram>C:\Program Files\Autodesk\Revit $(RevitVersion)\Revit.exe</StartProgram>

@@ -350,6 +350,16 @@ Control crop box: enable/disable, set bounds from elements or coordinates.
 { "minXMm": -10000, "minYMm": -5000, "maxXMm": 10000, "maxYMm": 5000, "cropActive": true }
 ```
 
+### `check_design_parameters`
+Checks parameters against rules (`min`, `max`, `oneOf`, or a ratio with `relativeTo`) and selects the elements that fail.
+
+```json
+{"rules": [{"name": "h >= L/16", "category": "OST_StructuralFraming", "parameter": "h", "relativeTo": "Length", "min": 0.0625}]}
+```
+
+### `structural_takeoff`
+Concrete volume by category, type, level and material, and rebar weight by bar type. Net quantities, no formwork.
+
 ### `manage_documents`
 `list`, `open`, `activate`, `save`, `save_as`, `close`. Never overwrites another file, and refuses to save a file from an older Revit version in place.
 

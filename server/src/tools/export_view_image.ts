@@ -17,6 +17,8 @@ export function registerExportViewImageTool(server: McpServer) {
       viewId: z.number().optional().describe("View or sheet ID (default: the active view)"),
       pixelSize: z.number().int().min(400).max(4000).optional().default(1600)
         .describe("Image width in pixels (default: 1600)"),
+      highlightIds: z.array(z.number()).optional().default([])
+        .describe("Elements to paint red in the image only, e.g. the changed.addedIds of an earlier result"),
     },
     async (args) => {
       try {

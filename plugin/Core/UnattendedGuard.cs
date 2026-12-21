@@ -39,7 +39,7 @@ namespace revit_mcp_plugin.Core
         }
 
         // Both events fire on the thread that caused them, so our command is on the stack if it did.
-        private static Type[] CommandTypesOnStack() =>
+        internal static Type[] CommandTypesOnStack() =>
             (new StackTrace().GetFrames() ?? new StackFrame[0])
             .Select(frame => frame.GetMethod()?.DeclaringType)
             .Where(type => type?.Assembly.GetName().Name == CommandSetAssembly)

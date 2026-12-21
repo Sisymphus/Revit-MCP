@@ -8,5 +8,6 @@
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" />
     <PackageReference Include="Nice3point.TUnit.Revit" Version="$(RevitVersion).*" />
     <Compile Include="..\..\commandset\Models\Views\GridZone.cs" />
+    <Compile Include="..\..\commandset\Models\Structure\DesignRule.cs" />
   </ItemGroup>
 </Project>

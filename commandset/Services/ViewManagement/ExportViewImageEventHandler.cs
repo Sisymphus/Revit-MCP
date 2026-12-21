@@ -11,11 +11,13 @@ namespace RevitMCPCommandSet.Services.ViewManagement
         private readonly ManualResetEvent _resetEvent = new ManualResetEvent(false);
         private long _viewId;
         private int _pixelSize;
+        private List<long> _highlightIds;
 
         public AIResult<object> Result { get; private set; }
 
-        public void SetParameters(long viewId, int pixelSize)
+        public void SetParameters(long viewId, int pixelSize, List<long> highlightIds)
         {
+            _highlightIds = highlightIds;
             _viewId = viewId;
             _pixelSize = pixelSize;
             _resetEvent.Reset();
@@ -47,7 +49,21 @@ namespace RevitMCPCommandSet.Services.ViewManagement
                     PixelSize = _pixelSize
                 };
                 options.SetViewsAndSheets(new List<ElementId> { view.Id });
-                doc.ExportImage(options);
+                if (_highlightIds.Count == 0)
+                {
+                    doc.ExportImage(options);
+                }
+                else
+                {
+                    // Rolled back after the export, so the view keeps its own graphics.
+                    using (var group = new TransactionGroup(doc, "Highlight for image"))
+                    {
+                        group.Start();
+                        Highlight(doc, view);
+                        doc.ExportImage(options);
+                        group.RollBack();
+                    }
+                }
 
                 Result = new AIResult<object>
                 {
@@ -63,6 +79,28 @@ namespace RevitMCPCommandSet.Services.ViewManagement
             finally
             {
                 _resetEvent.Set();
+            }
+        }
+
+        private void Highlight(Document doc, View view)
+        {
+            if (!view.AreGraphicsOverridesAllowed())
+                throw new ArgumentException("Elements cannot be highlighted on this view, use a model view instead of a sheet");
+
+            var red = new Color(230, 30, 30);
+            ElementId solid = new FilteredElementCollector(doc).OfClass(typeof(FillPatternElement))
+                .Cast<FillPatternElement>().First(p => p.GetFillPattern().IsSolidFill).Id;
+            var style = new OverrideGraphicSettings()
+                .SetProjectionLineColor(red).SetCutLineColor(red)
+                .SetSurfaceForegroundPatternColor(red).SetSurfaceForegroundPatternId(solid)
+                .SetCutForegroundPatternColor(red).SetCutForegroundPatternId(solid);
+
+            using (var tx = new Transaction(doc, "Highlight"))
+            {
+                tx.Start();
+                foreach (ElementId id in _highlightIds.Select(Utils.ElementIdExtensions.FromLong).Where(id => doc.GetElement(id) != null))
+                    view.SetElementOverrides(id, style);
+                tx.Commit();
             }
         }
 

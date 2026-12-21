@@ -17,10 +17,10 @@ namespace RevitMCPCommandSet.Models.DataExtraction
         public string MaterialClass { get; set; }
 
         [JsonProperty("area")]
-        public double Area { get; set; } // Square feet
+        public double Area { get; set; } // Square meters
 
         [JsonProperty("volume")]
-        public double Volume { get; set; } // Cubic feet
+        public double Volume { get; set; } // Cubic meters
 
         [JsonProperty("elementCount")]
         public int ElementCount { get; set; }

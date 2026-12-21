@@ -62,6 +62,7 @@ namespace revit_mcp_plugin.Core
 
             // Initialize ExternalEventManager
             ExternalEventManager.Instance.Initialize(uiApp, _logger);
+            ChangeTracker.Initialize();
 
             // Get the current Revit version.
             var versionAdapter = new RevitMCPSDK.API.Utils.RevitVersionAdapter(_uiApp.Application);
@@ -354,6 +355,7 @@ namespace revit_mcp_plugin.Core
 
                 // Execute command.
                 UnattendedGuard.Begin();
+                ChangeTracker.Begin();
                 try
                 {
                     var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -361,6 +363,10 @@ namespace revit_mcp_plugin.Core
                     stopwatch.Stop();
 
                     JToken payload = result == null ? JValue.CreateNull() : JToken.FromObject(result);
+
+                    JObject changed = ChangeTracker.Report();
+                    if (changed != null && payload is JObject changedPayload)
+                        changedPayload["changed"] = changed;
 
                     // Commands ignore the commit status, so they would report success here.
                     if (UnattendedGuard.RolledBack)

@@ -20,7 +20,8 @@ namespace RevitMCPCommandSet.Commands.ViewManagement
         {
             _handler.SetParameters(
                 parameters?["viewId"]?.Value<long>() ?? 0,
-                parameters?["pixelSize"]?.Value<int>() ?? 1600);
+                parameters?["pixelSize"]?.Value<int>() ?? 1600,
+                parameters?["highlightIds"]?.ToObject<List<long>>() ?? new List<long>());
 
             if (RaiseAndWaitForCompletion(120000))
                 return _handler.Result;

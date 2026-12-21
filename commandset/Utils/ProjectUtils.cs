@@ -58,6 +58,9 @@ namespace RevitMCPCommandSet.Utils
                 case FamilyPlacementType.OneLevelBased:
                     if (locationPoint == null)
                         throw new ArgumentNullException($"Required parameter {typeof(XYZ)} {nameof(locationPoint)} missing!");
+                    StructuralType pointType =
+                        familySymbol.Category.Id.GetIntValue() == (int)BuiltInCategory.OST_StructuralFoundation
+                            ? StructuralType.Footing : StructuralType.NonStructural;
                     // With level information
                     if (baseLevel != null)
                     {
@@ -65,7 +68,7 @@ namespace RevitMCPCommandSet.Utils
                             locationPoint,                  // Physical location where the instance will be placed
                             familySymbol,                   // FamilySymbol object representing the instance type to insert
                             baseLevel,                      // Level object used as the base level for the object
-                            StructuralType.NonStructural);  // Specifies the structural type if it is a structural element
+                            pointType);  // Specifies the structural type if it is a structural element
                     }
                     // Without level information
                     else
@@ -73,7 +76,7 @@ namespace RevitMCPCommandSet.Utils
                         instance = doc.Create.NewFamilyInstance(
                             locationPoint,                  // Physical location where the instance will be placed
                             familySymbol,                   // FamilySymbol object representing the instance type to insert
-                            StructuralType.NonStructural);  // Specifies the structural type if it is a structural element
+                            pointType);  // Specifies the structural type if it is a structural element
                     }
                     break;
 

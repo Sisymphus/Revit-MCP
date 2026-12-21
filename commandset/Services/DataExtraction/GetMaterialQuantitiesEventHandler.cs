@@ -102,8 +102,8 @@ namespace RevitMCPCommandSet.Services.DataExtraction
                         double area = element.GetMaterialArea(matId, false);
                         double volume = element.GetMaterialVolume(matId);
 
-                        materialData[matId].Area += area;
-                        materialData[matId].Volume += volume;
+                        materialData[matId].Area += UnitUtils.ConvertFromInternalUnits(area, UnitTypeId.SquareMeters);
+                        materialData[matId].Volume += UnitUtils.ConvertFromInternalUnits(volume, UnitTypeId.CubicMeters);
 
 #if REVIT2024_OR_GREATER
                         if (!materialData[matId].ElementIds.Contains(element.Id.Value))

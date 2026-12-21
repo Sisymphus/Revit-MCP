@@ -751,6 +751,84 @@
     }
   },
   {
+    "name": "check_design_parameters",
+    "description": "Check element parameters against design rules you give, e.g. minimum beam width, slab thickness, h >= L/16, or allowed concrete grades. Elements that fail are selected in Revit. This checks modelled values only, it is not a strength analysis.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What is required and where it comes from, e.g. 'b >= 250 mm, SNI 2847'"
+              },
+              "category": {
+                "type": "string",
+                "description": "e.g. OST_StructuralFraming, OST_StructuralColumns, OST_Floors, OST_StructuralFoundation"
+              },
+              "typeContains": {
+                "type": "string",
+                "description": "Only types whose name contains this text"
+              },
+              "parameter": {
+                "type": "string",
+                "description": "Parameter name as in Revit, or a BuiltInParameter name. Instance first, then type."
+              },
+              "relativeTo": {
+                "type": "string",
+                "description": "Compare the ratio parameter / this parameter, e.g. h relative to Length"
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m",
+                  "mm2",
+                  "cm2",
+                  "m2",
+                  "m3",
+                  "deg",
+                  "MPa",
+                  "kN"
+                ],
+                "description": "Unit of min and max. Required for measured values unless relativeTo is used."
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              },
+              "oneOf": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Allowed texts. Without min, max and oneOf the value only has to be filled in."
+              }
+            },
+            "required": [
+              "name",
+              "category",
+              "parameter"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "rules"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
     "name": "check_family_health",
     "description": "Analyze loaded families for file size, import issues, and naming.",
     "input_schema": {
@@ -3607,6 +3685,14 @@
           "maximum": 4000,
           "default": 1600,
           "description": "Image width in pixels (default: 1600)"
+        },
+        "highlightIds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "default": [],
+          "description": "Elements to paint red in the image only, e.g. the changed.addedIds of an earlier result"
         }
       },
       "additionalProperties": false,
@@ -4021,7 +4107,7 @@
   },
   {
     "name": "get_material_quantities",
-    "description": "Calculate material quantities and takeoffs from the current Revit project. Returns detailed information about each material including name, class, area, volume, and element counts. Useful for cost estimation, material ordering, and sustainability analysis.\n\nGUIDANCE:\n- Material takeoff: returns areas and volumes per material across selected categories\n- Cost estimation: combine quantities with material costs\n- Compare alternatives: run for different design options\n\nTIPS:\n- Filter by category for focused takeoffs (e.g. just walls or floors)\n- Values are in project display units (m², m³ or ft², ft³)\n- Use get_materials and get_material_properties for material details",
+    "description": "Calculate material quantities and takeoffs from the current Revit project. Returns detailed information about each material including name, class, area, volume, and element counts. Useful for cost estimation, material ordering, and sustainability analysis.\n\nGUIDANCE:\n- Material takeoff: returns areas and volumes per material across selected categories\n- Cost estimation: combine quantities with material costs\n- Compare alternatives: run for different design options\n\nTIPS:\n- Filter by category for focused takeoffs (e.g. just walls or floors)\n- Areas are in m² and volumes in m³, whatever the project units\n- Use get_materials and get_material_properties for material details",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -6359,6 +6445,15 @@
       ],
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "structural_takeoff",
+    "description": "Quantity takeoff of the structure: volume in m3 and length in m by category, type, level and material, and rebar length and weight in kg by bar type. Net model quantities, without waste, laps or formwork.",
+    "input_schema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
     }
   },
   {

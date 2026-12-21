@@ -19,6 +19,7 @@ namespace revit_mcp_plugin.Core
             McpLogger.Initialize(pluginDir);
             McpLogger.Info("Application", "Plugin starting");
             UnattendedGuard.Register(application);
+            ChangeTracker.Register(application);
             application.ControlledApplication.ApplicationInitialized += StartServer;
 
             // Auto-configure Claude Desktop on first run (silent, never crashes)
