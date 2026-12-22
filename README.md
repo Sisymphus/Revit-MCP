@@ -6,19 +6,50 @@
 
 ---
 
-mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compatible tools to read, create, modify, and delete elements in Revit projects in real time. It exposes 138 tools covering project info, model analysis, element creation, batch operations, data export, and more.
+mcp-servers-for-revit enables AI clients like Claude, Cline, and other MCP-compatible tools to read, create, modify, and delete elements in Revit projects in real time. It exposes 146 tools covering project info, model analysis, element creation, batch operations, data export, and more.
 
 > [!NOTE]
-> This is a fork of the original [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp) project with additional tools and functionality improvements.
+> This is a fork of [LuDattilo/revit-mcp-server](https://github.com/LuDattilo/revit-mcp-server) 2.2.1, itself a fork of the original [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp). It adds unattended control of Revit and Dynamo, document control, partial plans, view images, design checks and a structural takeoff. See [What's new in this fork](#whats-new-in-this-fork).
 
 ## Key Features
 
-- **124 MCP tools** — project info, model health, clash detection, element CRUD, batch operations, data export (PDF/DWG/IFC/CSV)
+- **146 MCP tools** — project info, model health, clash detection, element CRUD, batch operations, data export (PDF/DWG/IFC/CSV)
 - **Revit 2023, 2024, 2025, 2026, 2027** — fully tested on all five versions
 - **Language-independent** — works with any Revit UI language (English, Italian, French, German, etc.) using BuiltInCategory resolution
 - **Built-in Claude chat panel** — dockable panel inside Revit with direct AI access (Anthropic API, extended thinking enabled)
 - **Real-time execution** — AI requests are executed immediately on the active model via TCP/JSON-RPC 2.0
 - **Extensible command set** — add new commands without modifying the plugin core
+- **Unattended use** — the server starts with Revit, dialogs no longer stop a command, and every change is selected in Revit
+- **Dynamo from the AI** — create, read and run `.dyn` graphs on the active model without opening the Dynamo window
+
+## What's new in this fork
+
+### New tools
+
+| Tool | Description |
+| ---- | ----------- |
+| `manage_documents` | List, open, activate, save, save as or close documents. Opens workshared models detached by default, never overwrites another file, and refuses to save an older-version file in place |
+| `run_dynamo_graph` | Run a `.dyn` graph on the active document without the Dynamo window, with input values by node name. Returns node problems and the end values |
+| `create_dynamo_graph` | Write a new `.dyn` with a Python node and named input nodes wired to `IN[0]`, `IN[1]`, … Never overwrites a file |
+| `inspect_dynamo_graph` | Read a `.dyn`: nodes, input values and Python code. Does not need Revit |
+| `create_partial_plans` | Create partial plans (PARSIAL) as callouts of a plan, one per grid zone, with margin, scale and view template |
+| `export_view_image` | Render a view or sheet to an image, optionally painting given elements red, to check a layout without a screen capture |
+| `check_design_parameters` | Check modelled parameters against your rules (min/max, ratio such as h ≥ L/16, allowed values); failing elements are selected |
+| `structural_takeoff` | Concrete volume and length by category, type, level and material, plus rebar length and weight by bar type (net, no waste or laps) |
+
+### Plugin changes
+
+| Change | Details |
+| ------ | ------- |
+| **Starts with Revit** | The TCP server starts when Revit has loaded, so a remote session needs nobody to press the Switch. The Switch still stops and starts it |
+| **No hanging dialogs** | While an MCP command runs, Revit dialogs and warnings are answered and their text is returned with the result. Questions before a destructive change are left to the user, and Revit's own "fix" that deletes elements is rolled back instead |
+| **Rollbacks are reported** | A command whose transaction Revit rolled back now fails with a clear message instead of reporting success |
+| **Changes are shown** | Results include `changed` (added, modified and deleted element IDs) and the elements are selected in Revit |
+| **Auto Confirm button** | Lets the AI delete and change elements without asking, until Revit closes |
+| **`send_code_to_revit` gets `uiapp`** | Selection, views and built-in commands (`uiapp.PostCommand`) are available, and `document` may be null when nothing is open (mode `none`) |
+| **Security** | Connections that are not JSON-RPC, such as an HTTP request a web page sends to localhost, are refused instead of executed |
+| **Metric quantities** | `get_material_quantities` returns m² and m³ whatever the project units |
+| **Fixes** | UTF-8 characters split across reads, lost command completions, and a stale port file that pointed the server at the wrong Revit version |
 
 ## Architecture
 
@@ -68,7 +99,10 @@ flowchart LR
 
 ### 1. Install the Revit plugin
 
-#### Option A: Automatic install (recommended)
+> [!IMPORTANT]
+> The one-line installer below still downloads **LuDattilo's** release, without this fork's features. To install this fork, download the ZIP for your Revit version from this repository's [Releases](https://github.com/ikfalukfi/Revit-MCP/releases) page, or from the `release-assets` artifact of the latest successful [Actions run](https://github.com/ikfalukfi/Revit-MCP/actions) (needs a GitHub login), extract it and run `INSTALLA.bat`. The ZIP contains the plugin, the MCP server and a portable Node.js, and installs into its own Revit version only.
+
+#### Option A: Automatic install (upstream release)
 
 Open PowerShell and paste this command:
 
@@ -98,7 +132,7 @@ The script:
 #### Option B: Manual install
 
 > [!IMPORTANT]
-> **Download the pre-built ZIP from the [Releases](https://github.com/LuDattilo/revit-mcp-server/releases) page.** Do NOT clone the repository or copy the source code — the source contains `.cs` files, not compiled `.dll` files. The plugin will not work without compiled binaries.
+> **Download the pre-built ZIP from the [Releases](https://github.com/ikfalukfi/Revit-MCP/releases) page** (or the Actions artifact, see above). Do NOT clone the repository or copy the source code — the source contains `.cs` files, not compiled `.dll` files. The plugin will not work without compiled binaries.
 
 Extract the ZIP to:
 
@@ -158,15 +192,16 @@ Claude Desktop → Settings → Developer → Edit Config → `claude_desktop_co
 
 ### 3. Start Revit
 
-The plugin loads automatically. In the **Add-Ins** ribbon tab you should see **three buttons** in the "Revit MCP Plugin" panel:
+The plugin loads automatically. In the **Add-Ins** ribbon tab you should see **four buttons** in the "Revit MCP Plugin" panel:
 
 | Button | Function |
 |--------|----------|
 | **Revit MCP Switch** | Start/stop the TCP server |
 | **MCP Panel** | Show/hide the built-in chat panel |
 | **Settings** | Plugin settings |
+| **Auto Confirm** | Let the AI delete and change elements without asking, until Revit closes |
 
-Click **"Revit MCP Switch"** to start the TCP server. When the status indicator turns green, the connection is active.
+The TCP server starts by itself once Revit has loaded. Use **"Revit MCP Switch"** to stop or restart it. When the status indicator turns green, the connection is active.
 
 > [!TIP]
 > If you only see the **Switch** button but not **MCP Panel** or **Settings**, the plugin did not load correctly. See [Troubleshooting](#troubleshooting) below.
@@ -185,7 +220,7 @@ Click **"Revit MCP Switch"** to start the TCP server. When the status indicator 
 
 All tools work across all versions. The command set uses compile-time constants (`REVIT2023`, `REVIT2024`, etc.) to handle API differences between versions (e.g., `ElementId` is `long` in R24+, `int` in R23).
 
-## Supported Tools (124)
+## Supported Tools (146)
 
 ### Project & Model Info
 
@@ -213,6 +248,7 @@ All tools work across all versions. The command set uses compile-time constants 
 | `clash_detection` | Geometric intersection detection between element sets |
 | `measure_between_elements` | Distance measurement (center-to-center, closest points, bounding box) |
 | `get_elements_in_spatial_volume` | Find elements within a 3D bounding region |
+| `check_design_parameters` | Check parameters against design rules (min/max, ratios, allowed values) and select the failures |
 
 ### Materials & Quantities
 
@@ -220,7 +256,8 @@ All tools work across all versions. The command set uses compile-time constants 
 | ---- | ----------- |
 | `get_materials` | List materials filtered by class or name |
 | `get_material_properties` | Physical, structural, and thermal properties |
-| `get_material_quantities` | Material takeoffs: area, volume, element counts |
+| `get_material_quantities` | Material takeoffs: area (m²), volume (m³), element counts |
+| `structural_takeoff` | Concrete volume/length by category, type, level and material; rebar length and weight by bar type |
 
 ### Element Creation
 
@@ -256,6 +293,8 @@ All tools work across all versions. The command set uses compile-time constants 
 | Tool | Description |
 | ---- | ----------- |
 | `create_view` | Create floor plans, sections, elevations, 3D views |
+| `create_partial_plans` | Partial plans (PARSIAL) as callouts per grid zone |
+| `export_view_image` | Render a view or sheet to an image, with optional red highlight |
 | `duplicate_view` | Duplicate views (independent, dependent, with detailing) |
 | `create_view_filter` | Create, apply, or list view filters |
 | `apply_view_template` | List, apply, or remove view templates |
@@ -302,7 +341,11 @@ All tools work across all versions. The command set uses compile-time constants 
 
 | Tool | Description |
 | ---- | ----------- |
-| `send_code_to_revit` | Execute C# code inside Revit. Variables: `document` (Document), `parameters` (object[]). Auto-imports: System, System.Linq, Autodesk.Revit.DB/UI, System.Collections.Generic. Use `return` to send results. Mode `auto` wraps in Transaction, `none` for manual |
+| `manage_documents` | List, open (detached), activate, save, save as or close documents |
+| `run_dynamo_graph` | Run a `.dyn` on the active document without the Dynamo window |
+| `create_dynamo_graph` | Create a `.dyn` with a Python node and named inputs |
+| `inspect_dynamo_graph` | Read the nodes, inputs and Python code of a `.dyn` |
+| `send_code_to_revit` | Execute C# code inside Revit. Variables: `document` (Document, null if none open in mode `none`), `uiapp` (UIApplication), `parameters` (object[]). Auto-imports: System, System.Linq, Autodesk.Revit.DB/UI, System.Collections.Generic. Use `return` to send results. Mode `auto` wraps in Transaction, `none` for manual |
 | `store_project_data` | Store project metadata in local database |
 | `store_room_data` | Store room metadata in local database |
 | `query_stored_data` | Query stored project and room data |
@@ -321,7 +364,7 @@ The Revit plugin includes a dockable chat panel that connects directly to the An
 | Limitation | Details |
 |------------|---------|
 | **Windows only** | Revit runs only on Windows; macOS/Linux are not supported |
-| **Single model** | The plugin operates on the active document only; background documents are not accessible |
+| **Single model** | Tools work on the active document; use `manage_documents` to open or activate another one first |
 | **TCP port 8080** | The plugin listens on `localhost:8080`; if the port is occupied, the server won't start |
 | **No undo integration** | Operations executed by AI tools create standard Revit transactions but are not grouped into a single undo step |
 | **`send_code_to_revit`** | May fail if third-party addins cause assembly conflicts (e.g., duplicate DLL references) |
@@ -339,7 +382,7 @@ The Revit plugin includes a dockable chat panel that connects directly to the An
 
 1. Close Revit
 2. Delete the old installation from `%AppData%\Autodesk\Revit\Addins\<version>\`
-3. Download the correct ZIP from the [Releases](https://github.com/LuDattilo/revit-mcp-server/releases) page
+3. Download the correct ZIP from the [Releases](https://github.com/ikfalukfi/Revit-MCP/releases) page
 4. Extract and verify the folder structure matches the one shown in [Step 1](#1-install-the-revit-plugin)
 5. Restart Revit
 
@@ -448,7 +491,8 @@ git push origin main --tags
 | **Original concept** | **Roman Zarkhin** — created the first MCP server for Revit (15 tools) | [romanzarkhin/revit-mcp](https://github.com/romanzarkhin/revit-mcp) |
 | **Expansion to 80+ tools** | **[mcp-servers-for-revit](https://github.com/mcp-servers-for-revit) community** — lisiting01, jmcouffin, huyan1458, bobbyg603, chuongmep and others expanded the project across three repos | [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp), [revit-mcp-plugin](https://github.com/mcp-servers-for-revit/revit-mcp-plugin), [revit-mcp-commandset](https://github.com/mcp-servers-for-revit/revit-mcp-commandset) |
 | **Consolidated repo** | **[sparx-fire](https://sparx-fire.com)** (Bobby Galli) — merged the three repos into a single solution | [mcp-servers-for-revit/mcp-servers-for-revit](https://github.com/mcp-servers-for-revit/mcp-servers-for-revit) |
-| **Current maintainer** | **LuDattilo** — language-independent operation, embedded Claude chat panel, PowerShell installer | [LuDattilo/revit-mcp-server](https://github.com/LuDattilo/revit-mcp-server) |
+| **Upstream maintainer** | **LuDattilo** — language-independent operation, embedded Claude chat panel, PowerShell installer | [LuDattilo/revit-mcp-server](https://github.com/LuDattilo/revit-mcp-server) |
+| **This fork** | **ikfalukfi** — unattended Revit and Dynamo control, document control, partial plans, view images, design checks, structural takeoff | [ikfalukfi/Revit-MCP](https://github.com/ikfalukfi/Revit-MCP) |
 
 ## License
 
