@@ -89,7 +89,7 @@ jobs:
       # ---------------------------------------------------------------
       - name: Create release assets
         run: |
-          $version = "${{ github.ref_name }}"
+          $version = "${{ github.ref_name }}" -replace '[\\/]', '-'  # a branch name may hold a slash
           $outputDir = "release-assets"
           New-Item -ItemType Directory -Force -Path $outputDir
 
