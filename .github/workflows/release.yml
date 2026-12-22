@@ -89,7 +89,7 @@ jobs:
       # ---------------------------------------------------------------
       - name: Create release assets
         run: |
-          $version = "${{ github.ref_name }}"
+          $version = "${{ github.ref_name }}" -replace '[\\/]', '-'  # a branch name may hold a slash
           $outputDir = "release-assets"
           New-Item -ItemType Directory -Force -Path $outputDir
 
@@ -143,6 +143,47 @@ jobs:
           }
         shell: pwsh
 
+      # ---------------------------------------------------------------
+      # Windows installer (.exe) with every built Revit version
+      # ---------------------------------------------------------------
+      - name: Build the exe installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          # Tags give the version; other runs get a dev version with the run number
+          $version = if ("${{ github.ref_type }}" -eq 'tag') { "${{ github.ref_name }}".TrimStart('v') } else { "0.0.0-dev.${{ github.run_number }}" }
+          & $iscc "/DAppVersion=$version" installer\RevitMCP.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem release-assets\*.exe | ForEach-Object { Write-Host "Created $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" }
+        shell: pwsh
+
+      - name: Test the exe installer
+        run: |
+          # The MSIX build of Claude Desktop reads its config here; the installer must write it.
+          $msix = "$env:LOCALAPPDATA\Claude-Data\anthropicpbc.claude_test"
+          New-Item -ItemType Directory -Force $msix | Out-Null
+          Set-Content "$msix\claude_desktop_config.json" '{"mcpServers":{"other":{"command":"x"},"mcp-server-for-revit":{"command":"old"}}}'
+
+          $exe = Get-Item release-assets\RevitMCP-Setup-*.exe
+          Start-Process $exe.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/FORCE=1','/LOG=setup.log' -Wait
+          $addins = "$env:APPDATA\Autodesk\Revit\Addins"
+          foreach ($y in 2023..2026) {
+            if (-not (Test-Path "$addins\$y\mcp-servers-for-revit.addin")) { Get-Content setup.log -Tail 40; throw "Not installed into Revit $y" }
+            if (Test-Path "$addins\$y\INSTALLA.bat") { throw "Installer scripts copied into Revit $y" }
+          }
+
+          $cfg = Get-Content "$msix\claude_desktop_config.json" -Raw | ConvertFrom-Json
+          if ($cfg.mcpServers.other.command -ne 'x') { throw 'Other MCP servers were lost' }
+          if ($cfg.mcpServers.'mcp-server-for-revit'.command -notlike '*2027*' -and $cfg.mcpServers.'mcp-server-for-revit'.command -notlike '*2026*') { throw "Claude-Data config not updated: $($cfg.mcpServers | ConvertTo-Json)" }
+          if ($cfg.mcpServers.'revit-mcp') { throw 'Added a second Revit server next to the existing one' }
+          Write-Host "Claude-Data entry: $($cfg.mcpServers.'mcp-server-for-revit'.command)"
+
+          $uninst = Get-ChildItem "$env:LOCALAPPDATA\RevitMCP\unins*.exe" | Select-Object -First 1
+          Start-Process $uninst.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 3
+          if (Test-Path "$addins\2026\revit_mcp_plugin") { throw 'Uninstall left the plugin behind' }
+        shell: pwsh
+
       - name: Test the 2026 installer
         run: |
           $env:APPDATA = "$env:RUNNER_TEMP\app data"
@@ -169,13 +210,17 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-assets
-          path: release-assets/*.zip
+          path: |
+            release-assets/*.zip
+            release-assets/*.exe
 
       - name: Create Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: release-assets/*.zip
+          files: |
+            release-assets/*.zip
+            release-assets/*.exe
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
