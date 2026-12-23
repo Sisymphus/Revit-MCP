@@ -363,8 +363,16 @@ Concrete volume by category, type, level and material, and rebar weight by bar t
 ### `manage_documents`
 `list`, `open`, `activate`, `save`, `save_as`, `close`. Never overwrites another file, and refuses to save a file from an older Revit version in place.
 
+To protect original models, set the user environment variable `REVIT_MCP_PROTECTED_PATHS` to one or more folders (separated by `;`) before starting Revit. `save` and `save_as` then refuse any file inside them, so work happens on copies saved elsewhere. `close` refuses a document that still has an open transaction, and `activate` explains why a detached, never-saved document cannot be activated.
+
+```
+setx REVIT_MCP_PROTECTED_PATHS "D:\Projects\Originals;D:\Archive"
+```
+
 ### `create_dynamo_graph`, `inspect_dynamo_graph`, `run_dynamo_graph`
 Create a `.dyn` file around a Python script, read one, and run one on the active document without the Dynamo window.
+
+`run_dynamo_graph` runs as a job: it waits `waitSeconds` (default 40, at most 50) and, if the graph is still running, returns a `jobId`. Call it again with that `jobId` to check on the job, so long graphs (hours) no longer end in a timeout while Revit keeps working.
 
 ```json
 {"path": "D:\\Graphs\\Sheets.dyn", "inputs": {"Scale": 50, "Prefix": "ARC"}}

@@ -75,12 +75,14 @@ namespace RevitMCPCommandSet.Services
                     if (format != app.Application.VersionNumber)
                         throw new InvalidOperationException(
                             $"The file is in Revit {format} format. Saving would upgrade the original for good, use save_as");
+                    GuardProtected(toSave.PathName);
                     toSave.Save();
                     return $"Saved '{toSave.PathName}'";
 
                 case "save_as":
                     if (string.IsNullOrEmpty(_path)) throw new ArgumentException("path is required");
                     if (System.IO.File.Exists(_path)) throw new ArgumentException($"File already exists, not overwritten: {_path}");
+                    GuardProtected(_path);
                     var document = ActiveDocument(app);
                     var saveOptions = new SaveAsOptions { OverwriteExistingFile = false };
                     if (document.IsWorkshared)
@@ -103,6 +105,20 @@ namespace RevitMCPCommandSet.Services
 
                 default:
                     throw new ArgumentException($"Unknown action '{_action}'");
+            }
+        }
+
+        // Folders listed in REVIT_MCP_PROTECTED_PATHS (separated by ';') hold originals that must never be written.
+        private static void GuardProtected(string target)
+        {
+            string full = System.IO.Path.GetFullPath(target);
+            foreach (string root in (Environment.GetEnvironmentVariable("REVIT_MCP_PROTECTED_PATHS") ?? "")
+                         .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (root.Trim().Length == 0) continue;
+                string dir = System.IO.Path.GetFullPath(root.Trim()).TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar;
+                if (full.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"'{full}' is in a protected folder ({root}), not saved. Use save_as to a folder outside it");
             }
         }
 
