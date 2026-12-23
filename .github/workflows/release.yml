@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags:
       - 'v*'
-  workflow_dispatch: # only tags make a release, other runs keep the ZIPs as an artifact
+  workflow_dispatch: # tags release as vX.Y.Z, other runs as build-N
 
 permissions:
   contents: write
@@ -173,9 +173,10 @@ jobs:
           path: release-assets/*.zip
 
       - name: Create Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
           files: release-assets/*.zip
           generate_release_notes: true
         env:
