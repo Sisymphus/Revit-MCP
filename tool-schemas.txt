@@ -117,7 +117,7 @@ rename_families(operation:prefix|suffix|find_replace!, prefix:string, suffix:str
 rename_views(operation:prefix|suffix|find_replace!, prefix:string, suffix:string, findText:string, replaceText:string, viewTypes:array, filterName:string, dryRun:boolean)
 rename_workset(currentName:string!, newName:string!)
 renumber_elements(elementIds:array, targetCategory:Rooms|Doors|Windows|Parking, parameterName:string, startNumber:number, prefix:string, suffix:string, increment:number, sortBy:location|name|none, dryRun:boolean)
-run_dynamo_graph(path:string!, inputs:object)
+run_dynamo_graph(path:string, inputs:object, jobId:string, waitSeconds:number)
 save_selection(name:string!, elementIds:array, overwrite:boolean)
 say_hello(message:string)
 section_box_from_selection(elementIds:array, useCurrentSelection:boolean, offsetMm:number, duplicateView:boolean, viewName:string, isolateElements:boolean)
