@@ -22,7 +22,8 @@ namespace RevitMCPCommandSet.Commands
                 parameters["path"].Value<string>(),
                 parameters["nodeValues"]?.ToString() ?? "[]");
 
-            if (RaiseAndWaitForCompletion(900000))
+            // documentation graphs can run for an hour; the MCP server polls this as a job (see run_dynamo_graph.ts)
+            if (RaiseAndWaitForCompletion(4 * 3600 * 1000))
                 return _handler.Result;
 
             throw new TimeoutException("run_dynamo_graph timed out");

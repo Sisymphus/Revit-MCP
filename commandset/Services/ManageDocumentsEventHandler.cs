@@ -60,7 +60,11 @@ namespace RevitMCPCommandSet.Services
 
                 case "activate":
                     // Opening a file that is already open makes it the active one.
-                    app.OpenAndActivateDocument(Find(app).PathName);
+                    var toActivate = Find(app);
+                    if (string.IsNullOrEmpty(toActivate.PathName))
+                        throw new InvalidOperationException(
+                            $"'{toActivate.Title}' has no file (detached and never saved), so the API cannot activate it. Click its window in Revit, or save_as it first");
+                    app.OpenAndActivateDocument(toActivate.PathName);
                     return $"Activated '{app.ActiveUIDocument.Document.Title}'";
 
                 case "save":
@@ -90,6 +94,9 @@ namespace RevitMCPCommandSet.Services
                         throw new InvalidOperationException("Revit cannot close the active document through its API, activate another one first");
                     if (toClose.IsModified && !_discardChanges)
                         throw new InvalidOperationException("The document has unsaved changes. Save it, or set discardChanges");
+                    if (toClose.IsModifiable)
+                        throw new InvalidOperationException(
+                            $"'{toClose.Title}' still has an open transaction (a script stopped halfway), Revit will not close it. Activate it and end the transaction, or close Revit");
                     string title = toClose.Title;
                     toClose.Close(false);
                     return $"Closed '{title}'";
