@@ -32,8 +32,15 @@ namespace revit_mcp_plugin.Core
             application.ControlledApplication.FailuresProcessing += OnFailuresProcessing;
         }
 
+        // The save reminder fires from a timer, not from anyone's action, and while it is open every
+        // queued MCP command waits. Cancel it (no save) within 4 h of an MCP command; Revit asks again later.
+        private const string SaveReminder = "TaskDialog_Project_Not_Saved_Recently";
+        private static readonly TimeSpan RecentWork = TimeSpan.FromHours(4); // as long as a Dynamo job may run
+        private static DateTime _lastCommand = DateTime.MinValue;
+
         public static void Begin()
         {
+            _lastCommand = DateTime.UtcNow;
             while (_messages.TryDequeue(out _)) { }
             _rolledBack = false;
         }
@@ -47,6 +54,13 @@ namespace revit_mcp_plugin.Core
 
         private static void OnDialogBoxShowing(object sender, DialogBoxShowingEventArgs e)
         {
+            if (e.DialogId == SaveReminder && DateTime.UtcNow - _lastCommand < RecentWork)
+            {
+                _messages.Enqueue("Dialog cancelled [" + SaveReminder + "] save reminder while MCP was working, nothing saved");
+                e.OverrideResult(CancelResult);
+                return;
+            }
+
             Type[] commandTypes = CommandTypesOnStack();
             if (commandTypes.Length == 0) return;
             // The question before a destructive change is for the user, never answer it here.
