@@ -89,7 +89,8 @@ jobs:
       # ---------------------------------------------------------------
       - name: Create release assets
         run: |
-          $version = "${{ github.ref_name }}"
+          # a branch name like claude/x would turn into a folder in the ZIP path
+          $version = "${{ github.ref_name }}" -replace "[\\/]", "-"
           $outputDir = "release-assets"
           New-Item -ItemType Directory -Force -Path $outputDir
 
