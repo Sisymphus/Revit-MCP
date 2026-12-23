@@ -1,7 +1,12 @@
+import { randomUUID } from "crypto";
+import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+
 /**
  * Global response compactor utility for MCP server.
  * Reduces token usage in tool responses by stripping empty values,
- * truncating large arrays, and providing compact summaries.
+ * sending lists as tables, and limiting the size of large responses.
  */
 
 /**
@@ -48,52 +53,6 @@ function isPrimitiveArray(arr: any[]): boolean {
 }
 
 /**
- * Truncate arrays in the response to maxItems, adding _truncated and _totalCount metadata.
- * Works recursively on nested objects.
- * Skips arrays of primitives under 20 items (usually parameter lists, not data).
- */
-function truncateArrays(obj: any, maxItems: number = 100): any {
-  if (obj === null || obj === undefined) return obj;
-  if (Array.isArray(obj)) {
-    // Process each item recursively first
-    const processed = obj.map((item) => truncateArrays(item, maxItems));
-    // Don't truncate small primitive arrays
-    if (isPrimitiveArray(processed) && processed.length < 20) {
-      return processed;
-    }
-    if (processed.length > maxItems) {
-      return processed.slice(0, maxItems);
-    }
-    return processed;
-  }
-  if (typeof obj === "object" && obj !== null) {
-    const result: Record<string, any> = {};
-    for (const key of Object.keys(obj)) {
-      const value = obj[key];
-      if (Array.isArray(value)) {
-        const processed = value.map((item) => truncateArrays(item, maxItems));
-        // Skip small primitive arrays
-        if (isPrimitiveArray(processed) && processed.length < 20) {
-          result[key] = processed;
-          continue;
-        }
-        if (processed.length > maxItems) {
-          result[key] = processed.slice(0, maxItems);
-          result[`_truncated`] = true;
-          result[`_totalCount_${key}`] = value.length;
-        } else {
-          result[key] = processed;
-        }
-      } else {
-        result[key] = truncateArrays(value, maxItems);
-      }
-    }
-    return result;
-  }
-  return obj;
-}
-
-/**
  * Compact mode: replace data arrays with summary counts.
  * e.g., { elements: [{...}, {...}] } -> { elements: "50 items", elementCount: 50 }
  * Keeps primitive arrays and small arrays (< 5 items) intact.
@@ -126,36 +85,83 @@ function compactSummary(obj: any): any {
 }
 
 /**
- * Main wrapper: apply all optimizations based on options.
- * Use this in every tool's response path.
+ * Turn arrays of similar objects into { columns, rows } so keys are sent once,
+ * and keep only the first maxItems of each array, saying how many were left out.
  */
-export function compactResponse(
-  response: any,
-  options?: {
-    compact?: boolean;
-    maxArrayItems?: number;
-    stripNulls?: boolean;
+function pack(value: any, maxItems: number): any {
+  if (typeof value === "string") {
+    const max = maxItems === Infinity ? Infinity : maxItems >= 100 ? 4000 : 1000;
+    return value.length > max ? `${value.slice(0, max)}... (${value.length - max} more characters)` : value;
   }
-): any {
-  const opts = {
-    compact: options?.compact ?? false,
-    maxArrayItems: options?.maxArrayItems ?? 100,
-    stripNulls: options?.stripNulls ?? true,
-  };
-
-  let result = response;
-
-  // Step 1: strip nulls/empties
-  if (opts.stripNulls) {
-    result = stripEmpty(result);
+  if (value === null || typeof value !== "object") return value;
+  if (!Array.isArray(value)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, pack(v, maxItems)]));
   }
 
-  // Step 2: compact summary or truncate arrays
-  if (opts.compact) {
-    result = compactSummary(result);
-  } else {
-    result = truncateArrays(result, opts.maxArrayItems);
+  const items = value.slice(0, maxItems).map((item) => pack(item, maxItems));
+  const omitted = value.length - items.length;
+  if (items.length >= 5 && items.every((i) => i !== null && typeof i === "object" && !Array.isArray(i))) {
+    const columns = [...new Set(items.flatMap((i) => Object.keys(i)))];
+    const table = { columns, rows: items.map((i) => columns.map((c) => i[c] ?? null)) };
+    if (JSON.stringify(table).length < JSON.stringify(items).length) {
+      return omitted > 0 ? { ...table, omittedRows: omitted } : table;
+    }
+  }
+  return omitted > 0 ? [...items, `... ${omitted} more items`] : items;
+}
+
+export const MAX_RESPONSE_CHARS = 20000; // about 5,000 tokens
+const RESULT_DIR = join(tmpdir(), "mcp-revit-results");
+const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+function saveFullResult(toolName: string, json: string): string {
+  mkdirSync(RESULT_DIR, { recursive: true });
+  for (const name of readdirSync(RESULT_DIR)) {
+    const old = join(RESULT_DIR, name);
+    try {
+      if (Date.now() - statSync(old).mtimeMs > KEEP_MS) rmSync(old);
+    } catch {
+      // Another server process removed it, or it is open elsewhere.
+    }
+  }
+  const file = join(RESULT_DIR, `${toolName}-${randomUUID()}.json`);
+  writeFileSync(file, json);
+  return file;
+}
+
+/**
+ * Serialize a tool response. A response over the limit is cut to a preview,
+ * and the complete JSON is saved to a file named in the preview.
+ */
+export function serializeResponse(toolName: string, response: any): string {
+  const json = JSON.stringify(response) ?? "null";
+  const data = JSON.parse(json);
+  const full = JSON.stringify(pack(data, Infinity));
+  if (full.length <= MAX_RESPONSE_CHARS) return full;
+
+  let file: string;
+  try {
+    file = saveFullResult(toolName, json);
+  } catch (e) {
+    console.error("[responseCompactor] Could not save the full result, sending all of it:", e);
+    return full;
   }
 
-  return result;
+  let text = "";
+  for (const maxItems of [500, 200, 100, 50, 20, 10, 5]) {
+    text = JSON.stringify({
+      _preview: `Incomplete: the result was too large. Full JSON: ${file}. Read only the part you need, or narrow the request.`,
+      result: pack(data, maxItems),
+    });
+    if (text.length <= MAX_RESPONSE_CHARS) break;
+  }
+  return text;
+}
+
+/**
+ * Strip empty values, and in compact mode replace data arrays with counts.
+ */
+export function compactResponse(response: any, compact: boolean = false): any {
+  const result = stripEmpty(response);
+  return compact ? compactSummary(result) : result;
 }

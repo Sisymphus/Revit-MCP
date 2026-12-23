@@ -1,4 +1,4 @@
-import { compactResponse } from "./responseCompactor.js";
+import { compactResponse, serializeResponse } from "./responseCompactor.js";
 import { logTokenUsage } from "./tokenLogger.js";
 
 /**
@@ -6,14 +6,7 @@ import { logTokenUsage } from "./tokenLogger.js";
  * Use in place of the raw JSON.stringify return in every tool.
  */
 export function toolResponse(toolName: string, response: any, args?: { compact?: boolean }) {
-  let result = response;
-
-  const compacted = compactResponse(result, {
-    compact: args?.compact ?? false,
-    stripNulls: true,
-    maxArrayItems: 100,
-  });
-  const text = JSON.stringify(compacted);
+  const text = serializeResponse(toolName, compactResponse(response, args?.compact));
   logTokenUsage(toolName, text, false);
   return {
     content: [{ type: "text" as const, text }],
@@ -29,11 +22,11 @@ export function toolError(toolName: string, message: string) {
 }
 
 /**
- * Drop-in replacement for tools that use raw JSON.stringify.
+ * Same as toolResponse, but keeps empty values.
  * Logs token usage and returns the standard MCP response format.
  */
 export function rawToolResponse(toolName: string, response: any) {
-  const text = JSON.stringify(response);
+  const text = serializeResponse(toolName, response);
   logTokenUsage(toolName, text, false);
   return {
     content: [{ type: "text" as const, text }],

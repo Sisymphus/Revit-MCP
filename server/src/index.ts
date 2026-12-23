@@ -17,7 +17,8 @@ Terms: pondasi/pile cap = foundation, sloof = tie beam, kolom (K) = column, balo
 Dimensions such as 300x600 are width x depth in mm. K-grades are cube strength in kg/cm2, not fc' in MPa.
 Before creating: read levels, grids and family types, and always pass the ID of the exact type, because a missing type falls back to another one. Ask when a size, level, grade or type is unclear, never guess it.
 After creating or changing: read the values back, then use export_view_image with highlightIds from "changed" to show the result.
-Checks compare modelled values with rules. They do not replace structural analysis or the engineer's approval; name the clause behind each limit, and say when it is not verified.`,
+Checks compare modelled values with rules. They do not replace structural analysis or the engineer's approval; name the clause behind each limit, and say when it is not verified.
+Save tokens: ask for counts or a filtered set before details, and do bulk work in one batch tool, Dynamo graph or send_code_to_revit call instead of many small ones. Lists may come as { columns, rows }. A result with _preview is incomplete: never treat it as the whole model.`,
 });
 
 // Start server
