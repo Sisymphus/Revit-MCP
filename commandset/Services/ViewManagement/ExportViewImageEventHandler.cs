@@ -49,20 +49,32 @@ namespace RevitMCPCommandSet.Services.ViewManagement
                     PixelSize = _pixelSize
                 };
                 options.SetViewsAndSheets(new List<ElementId> { view.Id });
-                if (_highlightIds.Count == 0)
+                // The image shows selected elements in the selection color; the change tracker selects every
+                // element an MCP command added, so clear the selection for the export and put it back afterwards.
+                var selection = app.ActiveUIDocument.Selection;
+                var selected = selection.GetElementIds();
+                selection.SetElementIds(new List<ElementId>());
+                try
                 {
-                    doc.ExportImage(options);
-                }
-                else
-                {
-                    // Rolled back after the export, so the view keeps its own graphics.
-                    using (var group = new TransactionGroup(doc, "Highlight for image"))
+                    if (_highlightIds.Count == 0)
                     {
-                        group.Start();
-                        Highlight(doc, view);
                         doc.ExportImage(options);
-                        group.RollBack();
                     }
+                    else
+                    {
+                        // Rolled back after the export, so the view keeps its own graphics.
+                        using (var group = new TransactionGroup(doc, "Highlight for image"))
+                        {
+                            group.Start();
+                            Highlight(doc, view);
+                            doc.ExportImage(options);
+                            group.RollBack();
+                        }
+                    }
+                }
+                finally
+                {
+                    selection.SetElementIds(selected);
                 }
 
                 Result = new AIResult<object>
