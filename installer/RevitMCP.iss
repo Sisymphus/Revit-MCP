@@ -42,9 +42,10 @@ UninstallDisplayIcon={app}\RevitMCP.ico
 LicenseFile=..\LICENSE
 Compression=lzma2/ultra64
 SolidCompression=yes
-LZMADictionarySize=262144
-; a 256 MB dictionary lets the identical per-version files (node.exe, server) compress once; needs the 64-bit compressor
-LZMAUseSeparateProcess=x64
+; 128 MB reaches back past one Revit version (~90 MB), so the identical node.exe and server of the
+; other versions compress to almost nothing; the separate process gets its own 32-bit address space
+LZMADictionarySize=131072
+LZMAUseSeparateProcess=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
