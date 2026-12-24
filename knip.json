@@ -4,7 +4,7 @@
     ".": {
       "entry": ["scripts/*.mjs"]
     },
-    "server": {
+    "src/server": {
       "entry": [
         "src/tools/register.ts",
         "src/tools/*.ts",

@@ -4,7 +4,7 @@
     Shared constants and helper functions for mcp-servers-for-revit scripts.
 
 .DESCRIPTION
-    Dot-source this file from install.ps1, diagnose.ps1, and fix-mcp.ps1.
+    Dot-source this file from diagnose.ps1 and fix-mcp.ps1.
     Contains common logic for Revit detection, Node.js checks, Claude Desktop
     detection, npm package resolution, and config file management.
 
@@ -12,7 +12,7 @@
 #>
 
 # -- Constants -----------------------------------------------------------------
-$script:REPO           = 'LuDattilo/revit-mcp-server'
+$script:REPO           = 'ikfalukfi/Revit-MCP'
 $script:PLUGIN_NAME    = 'mcp-servers-for-revit'
 $script:PLUGIN_FOLDER  = 'revit_mcp_plugin'
 $script:NPM_PACKAGE    = 'mcp-server-for-revit'

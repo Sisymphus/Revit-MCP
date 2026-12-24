@@ -1,11 +1,14 @@
-name: Release
+name: Build and Release
+
+# Every push and pull request builds and tests the installer and keeps it as a workflow artifact.
+# A version tag (v2.3.0, v2.4.0-beta.1, ...) also publishes a GitHub Release with that installer.
 
 on:
   push:
     branches: [main]
-    tags:
-      - 'v*'
-  workflow_dispatch: # only tags make a release, other runs keep the ZIPs as an artifact
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,144 +21,116 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $pkg = (Get-Content src/server/package.json -Raw | ConvertFrom-Json).version
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+            # the tag is the release; the files must already carry the same number (scripts/release.ps1 does this)
+            if ($version.Split("-")[0] -ne $pkg) { throw "Tag v$version does not match src/server/package.json ($pkg). Run scripts/release.ps1 first." }
+          } else {
+            $version = "$pkg-dev.${{ github.run_number }}"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Contains('-'))".ToLower() >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $version"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Setup .NET 8
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
       # ---------------------------------------------------------------
-      # Build MCP Server (TypeScript) + bundle portable Node.js
+      # MCP server (TypeScript, bundled into one file by esbuild)
       # ---------------------------------------------------------------
-      - name: Build MCP Server
-        working-directory: server
+      - name: Build MCP server
+        working-directory: src/server
         run: |
           npm ci
           npm run build
-          npm prune --omit=dev
 
-      - name: Bundle portable Node.js (Windows x64)
-        run: |
-          # Use the same Node.js version active in this runner so that
-          # better-sqlite3's native addon ABI matches exactly.
-          $nodeVersion = "v" + (& node --version 2>$null).TrimStart('v')
-          $nodeUrl = "https://nodejs.org/dist/$nodeVersion/node-$nodeVersion-win-x64.zip"
-          Write-Host "Downloading portable Node.js $nodeVersion..."
-          Invoke-WebRequest -Uri $nodeUrl -OutFile 'node-portable.zip' `
-              -Headers @{'User-Agent'='mcp-revit-installer'}
-          Expand-Archive -Path 'node-portable.zip' -DestinationPath 'node-portable-extract'
-          New-Item -ItemType Directory -Force -Path 'server/runtime' | Out-Null
-          $extracted = Get-ChildItem 'node-portable-extract' -Directory | Select-Object -First 1
-          Copy-Item "$($extracted.FullName)/node.exe" 'server/runtime/node.exe'
-          Remove-Item 'node-portable.zip', 'node-portable-extract' -Recurse -Force
-          Write-Host "Portable Node.js $nodeVersion ready at server/runtime/node.exe"
+      - name: Download portable Node.js
         shell: pwsh
+        run: |
+          # same version as the build, so the bundle runs exactly as tested
+          $nodeVersion = (node --version).Trim()
+          Invoke-WebRequest "https://nodejs.org/dist/$nodeVersion/node-$nodeVersion-win-x64.zip" -OutFile node.zip
+          Expand-Archive node.zip node-extract
+          New-Item -ItemType Directory -Force src/server/runtime | Out-Null
+          $extracted = Get-ChildItem node-extract -Directory | Select-Object -First 1
+          Copy-Item (Join-Path $extracted.FullName node.exe) src/server/runtime/node.exe
+          Remove-Item node.zip, node-extract -Recurse -Force
 
       # ---------------------------------------------------------------
-      # Build Plugin + CommandSet via combined solution
-      # The commandset's DeployCommandSet target automatically copies
-      # its output into the plugin's AddIn layout.
+      # Revit plugin + command set, one build per Revit version
       # ---------------------------------------------------------------
-      - name: Build Revit 2023 (.NET Framework 4.8)
-        run: msbuild mcp-servers-for-revit.sln -p:Configuration="Release R23" -restore
+      - name: Build for Revit 2023 (.NET Framework 4.8)
+        run: msbuild RevitMCP.sln -p:Configuration="Release R23" -restore
 
-      - name: Build Revit 2024 (.NET Framework 4.8)
-        run: msbuild mcp-servers-for-revit.sln -p:Configuration="Release R24" -restore
+      - name: Build for Revit 2024 (.NET Framework 4.8)
+        run: msbuild RevitMCP.sln -p:Configuration="Release R24" -restore
 
-      - name: Build Revit 2025 (.NET 8)
-        run: dotnet build mcp-servers-for-revit.sln -c "Release R25"
+      - name: Build for Revit 2025 (.NET 8)
+        run: dotnet build RevitMCP.sln -c "Release R25"
 
-      - name: Build Revit 2026 (.NET 8)
-        run: dotnet build mcp-servers-for-revit.sln -c "Release R26"
+      - name: Build for Revit 2026 (.NET 8)
+        run: dotnet build RevitMCP.sln -c "Release R26"
 
-      - name: Build Revit 2027 (.NET 10)
+      - name: Build for Revit 2027 (.NET 10)
         continue-on-error: true
-        run: dotnet build mcp-servers-for-revit.sln -c "Release R27"
+        run: dotnet build RevitMCP.sln -c "Release R27"
 
       # ---------------------------------------------------------------
-      # Create Release Assets
+      # Installer
       # ---------------------------------------------------------------
-      - name: Create release assets
-        run: |
-          # a branch name like claude/x would turn into a folder in the ZIP path
-          $version = "${{ github.ref_name }}" -replace "[\\/]", "-"
-          $outputDir = "release-assets"
-          New-Item -ItemType Directory -Force -Path $outputDir
-
-          $revitVersions = @(
-            @{ Config = "Release R23"; Year = "2023" },
-            @{ Config = "Release R24"; Year = "2024" },
-            @{ Config = "Release R25"; Year = "2025" },
-            @{ Config = "Release R26"; Year = "2026" },
-            @{ Config = "Release R27"; Year = "2027" }
-          )
-
-          foreach ($rv in $revitVersions) {
-            $addinDir = "plugin/bin/AddIn $($rv.Year) $($rv.Config)"
-            if (Test-Path $addinDir) {
-              # Bundle MCP server into the AddIn output so users need nothing pre-installed.
-              # Layout: revit_mcp_plugin/Commands/RevitMCPCommandSet/server/
-              #   build/         <- compiled TypeScript (JS)
-              #   node_modules/  <- production dependencies (includes better-sqlite3 native addon)
-              #   runtime/       <- portable node.exe matching the ABI of node_modules
-              #   package.json   <- required for ESM "type":"module" resolution
-              $serverDest = "$addinDir/revit_mcp_plugin/Commands/RevitMCPCommandSet/server"
-              Write-Host "Bundling server into $serverDest"
-              Copy-Item -Path 'server/build'        -Destination "$serverDest/build"        -Recurse -Force
-              Copy-Item -Path 'server/node_modules' -Destination "$serverDest/node_modules" -Recurse -Force
-              Copy-Item -Path 'server/runtime'      -Destination "$serverDest/runtime"      -Recurse -Force
-              Copy-Item -Path 'server/package.json' -Destination "$serverDest/package.json" -Force
-
-              # Include installer scripts for one-click install/uninstall
-              # Each ZIP holds DLLs for one Revit version, so it must install into that one only.
-              (Get-Content 'INSTALLA.bat') -replace 'REVIT_YEAR', $rv.Year | Set-Content "$addinDir/INSTALLA.bat"
-              Copy-Item -Path 'DISINSTALLA.bat' -Destination "$addinDir/DISINSTALLA.bat" -Force
-              if (Test-Path 'scripts') {
-                Copy-Item -Path 'scripts' -Destination "$addinDir/scripts" -Recurse -Force
-              }
-
-              $zipName = "$outputDir/mcp-servers-for-revit-$version-Revit$($rv.Year).zip"
-              Compress-Archive -Path "$addinDir/*" -DestinationPath $zipName
-              Write-Host "Created $zipName"
-            } else {
-              Write-Host "Warning: AddIn output not found: $addinDir"
-            }
-          }
-
-          $zips = Get-ChildItem "$outputDir/*.zip"
-          if ($zips.Count -lt 4) {
-              Write-Error "Expected at least 4 ZIP files (2023-2026), found $($zips.Count). Build may have failed."
-              exit 1
-          }
-          if ($zips.Count -lt 5) {
-              Write-Host "Note: $($zips.Count) ZIP files created (Revit 2027 SDK may not be available yet)"
-          }
+      - name: Stage add-in files
         shell: pwsh
-
-      - name: Test the 2026 installer
         run: |
-          $env:APPDATA = "$env:RUNNER_TEMP\app data"
-          $addins = "$env:APPDATA\Autodesk\Revit\Addins"
-          New-Item -ItemType Directory -Force "$addins\2024", "$addins\2026", "$env:APPDATA\Claude" | Out-Null
-          Expand-Archive (Get-Item release-assets/*Revit2026.zip) "$env:RUNNER_TEMP\unzipped 2026"
-          cmd /c "`"$env:RUNNER_TEMP\unzipped 2026\INSTALLA.bat`" < nul"
+          $built = 0
+          foreach ($year in 2023..2027) {
+            $src = "src/RevitMCPPlugin/bin/AddIn $year Release R$($year % 100)"
+            if (-not (Test-Path $src)) { Write-Host "Revit $year was not built"; continue }
+            $dst = "dist/addins/$year"
+            Copy-Item $src $dst -Recurse
+            $server = "$dst/revit_mcp_plugin/Commands/RevitMCPCommandSet/server"
+            New-Item -ItemType Directory -Force $server | Out-Null
+            Copy-Item src/server/build        "$server/build"   -Recurse -Force
+            Copy-Item src/server/runtime      "$server/runtime" -Recurse -Force
+            Copy-Item src/server/package.json "$server/package.json" -Force
+            $built++
+          }
+          if ($built -lt 4) { throw "Only $built Revit versions were built (2023-2026 are required)" }
 
-          if (Get-ChildItem "$addins\2024") { throw 'Installed into Revit 2024 as well' }
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.version }}" installer/RevitMCP.iss
+          if ($LASTEXITCODE) { throw "ISCC failed ($LASTEXITCODE)" }
+          Get-Item dist/RevitMCP-Setup-*.exe | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - name: Test install, server and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist/RevitMCP-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/COMPONENTS=revit2026' -Wait
+
+          $addins = "$env:APPDATA\Autodesk\Revit\Addins"
           if (-not (Test-Path "$addins\2026\mcp-servers-for-revit.addin")) { throw 'Not installed into Revit 2026' }
-          $entry = (Get-Content "$env:APPDATA\Claude\claude_desktop_config.json" -Raw | ConvertFrom-Json).mcpServers.'revit-mcp'
-          Write-Host "Claude Desktop entry: $($entry.command) $($entry.args)"
+          if (Test-Path "$addins\2025\mcp-servers-for-revit.addin") { throw 'Installed into a Revit version that was not selected' }
 
           $server = "$addins\2026\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"
           $requests = @(
@@ -164,20 +139,42 @@ jobs:
           $answer = $requests | & "$server\runtime\node.exe" "$server\build\index.js" 2>$null | Select-Object -Last 1 | ConvertFrom-Json
           Write-Host "Installed server offers $($answer.result.tools.Count) tools"
           if ($answer.result.tools.name -notcontains 'run_dynamo_graph') { throw 'Installed server lacks the Dynamo tools' }
-        shell: pwsh
 
-      - name: Upload test build
+          $uninstaller = Get-ChildItem "$env:LOCALAPPDATA\Programs\Revit MCP\unins*.exe" | Select-Object -First 1
+          Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path "$addins\2026\mcp-servers-for-revit.addin") { throw 'Uninstall left the add-in manifest' }
+          if (Test-Path "$addins\2026\revit_mcp_plugin") { throw 'Uninstall left the plugin folder' }
+
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: release-assets
-          path: release-assets/*.zip
+          name: RevitMCP-Setup-${{ steps.version.outputs.version }}
+          path: dist/RevitMCP-Setup-*.exe
 
-      - name: Create Release
-        if: startsWith(github.ref, 'refs/tags/')
+      # ---------------------------------------------------------------
+      # Release (version tags only)
+      # ---------------------------------------------------------------
+      - name: Release notes from CHANGELOG.md
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $lines = Get-Content CHANGELOG.md
+          $start = [array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match "^## \[$([regex]::Escape($version))\]" })
+          if ($start -lt 0) { throw "CHANGELOG.md has no section for $version" }
+          $end = [array]::FindIndex($lines, $start + 1, [Predicate[string]] { param($l) $l -match '^## \[' })
+          if ($end -lt 0) { $end = $lines.Count }
+          $notes = $lines[($start + 1)..($end - 1)] -join "`n"
+          $notes += "`n`n## Install`n`nDownload **RevitMCP-Setup-$version.exe** below, close Revit and run it. It finds the Revit versions on your computer (2023-2027) and installs the plugin for each one; no administrator rights are needed. Full guide: [docs/installation.md](https://github.com/${{ github.repository }}/blob/v$version/docs/installation.md)."
+          Set-Content release-notes.md $notes -Encoding utf8
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: release-assets/*.zip
+          name: Revit MCP ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: dist/RevitMCP-Setup-*.exe
+          prerelease: ${{ steps.version.outputs.prerelease }}
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
