@@ -3,9 +3,10 @@
 ; Build (from the repository root, after the CI staging step has filled dist\addins):
 ;   ISCC.exe /DAppVersion=2.3.0 installer\RevitMCP.iss
 ;
-; Expected layout, one folder per Revit version that was built:
-;   dist\addins\<year>\mcp-servers-for-revit.addin
-;   dist\addins\<year>\revit_mcp_plugin\...   (plugin, command set and bundled MCP server)
+; Expected layout:
+;   dist\addins\<year>\mcp-servers-for-revit.addin    one folder per Revit version that was built
+;   dist\addins\<year>\revit_mcp_plugin\...         plugin and command set
+;   dist\server\...                                  MCP server + portable node.exe, the same for every version
 ;
 ; The installer is per-user (no admin rights): add-ins go to
 ; %APPDATA%\Autodesk\Revit\Addins\<year>, the uninstaller and tools to
@@ -19,6 +20,7 @@
 #define AppPublisher "Sisymphus"
 #define AppUrl       "https://github.com/Sisymphus/Revit-MCP"
 #define AddinRoot    "..\dist\addins"
+#define ServerRoot   "..\dist\server"
 
 [Setup]
 AppId={{237CC6A2-E663-498B-B44B-F2BD23ACF3E8}
@@ -42,10 +44,6 @@ UninstallDisplayIcon={app}\RevitMCP.ico
 LicenseFile=..\LICENSE
 Compression=lzma2/ultra64
 SolidCompression=yes
-; 128 MB reaches back past one Revit version (~90 MB), so the identical node.exe and server of the
-; other versions compress to almost nothing; the separate process gets its own 32-bit address space
-LZMADictionarySize=131072
-LZMAUseSeparateProcess=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
@@ -73,20 +71,26 @@ Name: "revit2027"; Description: "Revit 2027"
 #endif
 
 [Files]
+; The server files have one source for all Revit versions, so the installer stores them only once.
 #if DirExists(AddinRoot + "\2023")
 Source: "{#AddinRoot}\2023\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2023"; Components: revit2023; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ServerRoot}\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2023\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"; Components: revit2023; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 #if DirExists(AddinRoot + "\2024")
 Source: "{#AddinRoot}\2024\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2024"; Components: revit2024; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ServerRoot}\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2024\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"; Components: revit2024; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 #if DirExists(AddinRoot + "\2025")
 Source: "{#AddinRoot}\2025\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2025"; Components: revit2025; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ServerRoot}\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2025\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"; Components: revit2025; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 #if DirExists(AddinRoot + "\2026")
 Source: "{#AddinRoot}\2026\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2026"; Components: revit2026; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ServerRoot}\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2026\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"; Components: revit2026; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 #if DirExists(AddinRoot + "\2027")
 Source: "{#AddinRoot}\2027\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2027"; Components: revit2027; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ServerRoot}\*"; DestDir: "{userappdata}\Autodesk\Revit\Addins\2027\revit_mcp_plugin\Commands\RevitMCPCommandSet\server"; Components: revit2027; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 ; Troubleshooting scripts
 Source: "..\scripts\common.ps1";   DestDir: "{app}\tools"; Flags: ignoreversion

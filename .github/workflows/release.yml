@@ -98,17 +98,16 @@ jobs:
       - name: Stage add-in files
         shell: pwsh
         run: |
+          # the server is staged once; the installer copies it into every Revit version it installs
+          New-Item -ItemType Directory -Force dist/server | Out-Null
+          Copy-Item src/server/build        dist/server/build   -Recurse
+          Copy-Item src/server/runtime      dist/server/runtime -Recurse
+          Copy-Item src/server/package.json dist/server/package.json
           $built = 0
           foreach ($year in 2023..2027) {
             $src = "src/RevitMCPPlugin/bin/AddIn $year Release R$($year % 100)"
             if (-not (Test-Path $src)) { Write-Host "Revit $year was not built"; continue }
-            $dst = "dist/addins/$year"
-            Copy-Item $src $dst -Recurse
-            $server = "$dst/revit_mcp_plugin/Commands/RevitMCPCommandSet/server"
-            New-Item -ItemType Directory -Force $server | Out-Null
-            Copy-Item src/server/build        "$server/build"   -Recurse -Force
-            Copy-Item src/server/runtime      "$server/runtime" -Recurse -Force
-            Copy-Item src/server/package.json "$server/package.json" -Force
+            Copy-Item $src "dist/addins/$year" -Recurse
             $built++
           }
           if ($built -lt 4) { throw "Only $built Revit versions were built (2023-2026 are required)" }
