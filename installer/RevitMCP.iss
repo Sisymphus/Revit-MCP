@@ -43,6 +43,8 @@ LicenseFile=..\LICENSE
 Compression=lzma2/ultra64
 SolidCompression=yes
 LZMADictionarySize=262144
+; a 256 MB dictionary lets the identical per-version files (node.exe, server) compress once; needs the 64-bit compressor
+LZMAUseSeparateProcess=x64
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
