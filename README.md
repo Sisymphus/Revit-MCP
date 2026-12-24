@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ikfalukfi/Revit-MCP/releases/latest"><img src="https://img.shields.io/github/v/release/ikfalukfi/Revit-MCP?sort=semver&label=release" alt="Latest release"></a>
-  <a href="https://github.com/ikfalukfi/Revit-MCP/actions/workflows/release.yml"><img src="https://github.com/ikfalukfi/Revit-MCP/actions/workflows/release.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/Sisymphus/Revit-MCP/releases/latest"><img src="https://img.shields.io/github/v/release/Sisymphus/Revit-MCP?sort=semver&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Sisymphus/Revit-MCP/actions/workflows/release.yml"><img src="https://github.com/Sisymphus/Revit-MCP/actions/workflows/release.yml/badge.svg" alt="Build"></a>
   <img src="https://img.shields.io/badge/Revit-2023%20%7C%202024%20%7C%202025%20%7C%202026%20%7C%202027-0696D7" alt="Revit 2023-2027">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
@@ -48,7 +48,7 @@ Revit MCP connects an MCP client such as Claude Desktop or Claude Code to a runn
 
 **Requirements:** Windows 10 or 11, and Autodesk Revit 2023, 2024, 2025, 2026 or 2027. To chat with the model from outside Revit, you also need [Claude Desktop](https://claude.ai/download) or another MCP client.
 
-1. Download **`RevitMCP-Setup-<version>.exe`** from the [latest release](https://github.com/ikfalukfi/Revit-MCP/releases/latest).
+1. Download **`RevitMCP-Setup-<version>.exe`** from the [latest release](https://github.com/Sisymphus/Revit-MCP/releases/latest).
 2. Close Revit.
 3. Run the installer. It finds the Revit versions on your computer and selects them. Confirm the list and click **Install**.
 
@@ -223,7 +223,7 @@ Revit MCP builds on the work of the open-source Revit MCP community:
 | Expansion to 80+ tools across server, plugin and command set | [mcp-servers-for-revit](https://github.com/mcp-servers-for-revit) contributors (lisiting01, jmcouffin, huyan1458, bobbyg603, chuongmep and others) | [revit-mcp](https://github.com/mcp-servers-for-revit/revit-mcp), [revit-mcp-plugin](https://github.com/mcp-servers-for-revit/revit-mcp-plugin), [revit-mcp-commandset](https://github.com/mcp-servers-for-revit/revit-mcp-commandset) |
 | Single consolidated solution | Bobby Galli ([sparx-fire](https://sparx-fire.com)) | [mcp-servers-for-revit/mcp-servers-for-revit](https://github.com/mcp-servers-for-revit/mcp-servers-for-revit) |
 | Language-independent operation, chat panel, 2.2.0 | Luigi Dattilo | [LuDattilo/revit-mcp-server](https://github.com/LuDattilo/revit-mcp-server) |
-| Dynamo jobs, document guards, design checks, installer (2.3.0 onward) | ikfalukfi | this repository |
+| Dynamo jobs, document guards, design checks, installer (2.3.0 onward) | Sisymphus (Ikfal) | this repository |
 
 ## License
 

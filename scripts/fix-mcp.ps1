@@ -11,7 +11,7 @@
     powershell -ExecutionPolicy Bypass -File .\fix-mcp.ps1
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/ikfalukfi/Revit-MCP/main/scripts/fix-mcp.ps1 | iex"
+    powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Sisymphus/Revit-MCP/main/scripts/fix-mcp.ps1 | iex"
 #>
 
 $ErrorActionPreference = 'Continue'
@@ -24,7 +24,7 @@ if ($_commonPath -and (Test-Path $_commonPath)) {
     . $_commonPath
 } else {
     # Inline fallback for irm | iex usage
-    $REPO          = 'ikfalukfi/Revit-MCP'
+    $REPO          = 'Sisymphus/Revit-MCP'
     $PLUGIN_NAME   = 'mcp-servers-for-revit'
     $PLUGIN_FOLDER = 'revit_mcp_plugin'
     $NPM_PACKAGE   = 'mcp-server-for-revit'

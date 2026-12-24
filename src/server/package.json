@@ -20,7 +20,7 @@
     ],
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/ikfalukfi/Revit-MCP.git"
+        "url": "git+https://github.com/Sisymphus/Revit-MCP.git"
     },
     "keywords": [
         "mcp",
@@ -39,9 +39,9 @@
         "access": "public"
     },
     "bugs": {
-        "url": "https://github.com/ikfalukfi/Revit-MCP/issues"
+        "url": "https://github.com/Sisymphus/Revit-MCP/issues"
     },
-    "homepage": "https://github.com/ikfalukfi/Revit-MCP#readme",
+    "homepage": "https://github.com/Sisymphus/Revit-MCP#readme",
     "dependencies": {
         "@modelcontextprotocol/sdk": "^1.7.0",
         "sql.js": "^1.14.1",

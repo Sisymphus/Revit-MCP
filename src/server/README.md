@@ -1,8 +1,8 @@
 # Revit MCP server
 
-The MCP server of [Revit MCP](https://github.com/ikfalukfi/Revit-MCP). It defines the tools that MCP clients see and forwards each call as a JSON-RPC request to the Revit plugin on `localhost:8080`.
+The MCP server of [Revit MCP](https://github.com/Sisymphus/Revit-MCP). It defines the tools that MCP clients see and forwards each call as a JSON-RPC request to the Revit plugin on `localhost:8080`.
 
-End users do not install this package separately. The [Windows installer](https://github.com/ikfalukfi/Revit-MCP/releases/latest) ships it, built and bundled, together with a portable Node.js runtime.
+End users do not install this package separately. The [Windows installer](https://github.com/Sisymphus/Revit-MCP/releases/latest) ships it, built and bundled, together with a portable Node.js runtime.
 
 ## Development
 

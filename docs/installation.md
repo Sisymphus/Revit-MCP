@@ -23,7 +23,7 @@ This guide covers installing, updating and removing Revit MCP on Windows, and co
 
 ## Install
 
-1. Download `RevitMCP-Setup-<version>.exe` from the [latest release](https://github.com/ikfalukfi/Revit-MCP/releases/latest).
+1. Download `RevitMCP-Setup-<version>.exe` from the [latest release](https://github.com/Sisymphus/Revit-MCP/releases/latest).
 2. Close every running Revit session. Revit locks the plugin files while it runs.
 3. Run the installer.
    - **Windows SmartScreen warning:** the installer is not code-signed, so Windows may say *"Windows protected your PC"*. Click **More info → Run anyway**.
@@ -142,4 +142,4 @@ If Claude Desktop shows no Revit tools, `fix-mcp.ps1` in `%LOCALAPPDATA%\Program
 | A tool times out on a large model | Narrow the request (one level, one category). Long Dynamo graphs run as jobs and do not time out |
 | `send_code_to_revit` reports CS1704 | Another add-in (often BIM 360) loads duplicate assemblies. Install the latest release |
 
-Still stuck? Open an [issue](https://github.com/ikfalukfi/Revit-MCP/issues) and attach the output of **Revit MCP Diagnostics**.
+Still stuck? Open an [issue](https://github.com/Sisymphus/Revit-MCP/issues) and attach the output of **Revit MCP Diagnostics**.

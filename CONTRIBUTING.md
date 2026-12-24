@@ -8,7 +8,7 @@ Thanks for helping improve Revit MCP. This guide covers:
 
 ## Reporting a bug or asking for a feature
 
-Open an [issue](https://github.com/ikfalukfi/Revit-MCP/issues). For bugs, include:
+Open an [issue](https://github.com/Sisymphus/Revit-MCP/issues). For bugs, include:
 - your Revit version and Revit MCP version (Start menu → Revit MCP Diagnostics shows both)
 - the tool you called and its arguments
 - the error message or what happened instead

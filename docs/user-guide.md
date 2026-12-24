@@ -2,7 +2,7 @@
 
 ## Quick Start
 
-1. **Install the plugin** with `RevitMCP-Setup-<version>.exe` from the [latest release](https://github.com/ikfalukfi/Revit-MCP/releases/latest) (see the [installation guide](installation.md))
+1. **Install the plugin** with `RevitMCP-Setup-<version>.exe` from the [latest release](https://github.com/Sisymphus/Revit-MCP/releases/latest) (see the [installation guide](installation.md))
 2. Open **Revit 2023/2024/2025/2026/2027** with a project
 3. In the **Add-Ins** tab, verify you see the **Revit MCP Plugin** panel: Revit MCP Switch, MCP Panel, Settings, Auto Confirm
 4. Click **Revit MCP Switch** to start the TCP server (indicator turns green)

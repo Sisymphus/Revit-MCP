@@ -16,8 +16,8 @@
 #endif
 
 #define AppName      "Revit MCP"
-#define AppPublisher "ikfalukfi"
-#define AppUrl       "https://github.com/ikfalukfi/Revit-MCP"
+#define AppPublisher "Sisymphus"
+#define AppUrl       "https://github.com/Sisymphus/Revit-MCP"
 #define AddinRoot    "..\dist\addins"
 
 [Setup]

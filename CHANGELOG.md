@@ -34,5 +34,5 @@ First release from this repository. It builds on LuDattilo/revit-mcp-server 2.2.
 - Per-Revit-version ZIP downloads and the `INSTALLA.bat` / `DISINSTALLA.bat` / `install.ps1` install scripts. The installer replaces them.
 - `node_modules` in the installed server: the server is a single bundled file, which makes the installation about 85 MB smaller per Revit version.
 
-[Unreleased]: https://github.com/ikfalukfi/Revit-MCP/compare/v2.3.0...HEAD
-[2.3.0]: https://github.com/ikfalukfi/Revit-MCP/releases/tag/v2.3.0
+[Unreleased]: https://github.com/Sisymphus/Revit-MCP/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Sisymphus/Revit-MCP/releases/tag/v2.3.0
