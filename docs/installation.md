@@ -91,9 +91,10 @@ Any client that starts an MCP server over stdio works. Give it these two paths:
 
 ### Turning on the connection in Revit
 
-1. Open a model.
-2. On the **Add-Ins** tab, find the **Revit MCP Plugin** panel and click **Revit MCP Switch**.
-3. The indicator turns green. The plugin listens on `localhost:8080`, or on the next free port up to 8089.
+1. Start Revit. After every install or update, Revit asks **Security - Unsigned Add-In** for `mcp-servers-for-revit`, because the add-in is not code-signed. Click **Always Load**.
+2. The connection starts by itself when Revit has started. If it is off, open a model.
+3. On the **Add-Ins** tab, find the **Revit MCP Plugin** panel and click **Revit MCP Switch**.
+4. The indicator turns green. The plugin listens on `localhost:8080`, or on the next free port up to 8089.
 
 ## Chat panel inside Revit
 
@@ -135,6 +136,7 @@ If Claude Desktop shows no Revit tools, `fix-mcp.ps1` in `%LOCALAPPDATA%\Program
 | Problem | Fix |
 | --- | --- |
 | Installer says *Revit is running* | Close all Revit windows. Check in Task Manager that no `Revit.exe` is left, then click **Install** again |
+| No **Revit MCP Plugin** panel, or *Do Not Load* was clicked at the unsigned add-in prompt | Run the installer again; Revit asks again, then click **Always Load** |
 | No **Revit MCP Plugin** panel in Revit | Make sure your Revit version was ticked during setup. Run the installer again if not |
 | Only the **Switch** button appears | Plugin files are incomplete. Close Revit and run the installer again |
 | "Connection refused" in the MCP client | Open Revit, open a model and turn on **Revit MCP Switch** |

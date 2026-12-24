@@ -6,6 +6,9 @@ Each release on GitHub uses its section from this file as release notes.
 
 ## [Unreleased]
 
+### Changed
+- Installation guide: Revit asks *Security - Unsigned Add-In* after every install or update; click **Always Load**.
+
 ## [2.3.0] - 2026-12-24
 
 First release from this repository. It builds on LuDattilo/revit-mcp-server 2.2.0.
