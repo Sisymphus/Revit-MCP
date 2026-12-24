@@ -2,7 +2,7 @@
 /**
  * generate-tool-schemas.mjs
  *
- * Auto-generates plugin/tool_schemas.json by parsing C# source files.
+ * Auto-generates src/RevitMCPPlugin/tool_schemas.json by parsing C# source files.
  * Reads command.json for names/descriptions, then parses Command classes
  * and Model classes to extract parameter schemas.
  *
@@ -13,10 +13,10 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
 import { join, resolve, basename } from "path";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const COMMANDS_DIR = join(ROOT, "commandset", "Commands");
-const MODELS_DIR = join(ROOT, "commandset", "Models");
-const COMMAND_JSON = join(ROOT, "command.json");
-const OUTPUT = join(ROOT, "plugin", "tool_schemas.json");
+const COMMANDS_DIR = join(ROOT, "src", "RevitMCPCommandSet", "Commands");
+const MODELS_DIR = join(ROOT, "src", "RevitMCPCommandSet", "Models");
+const COMMAND_JSON = join(ROOT, "src", "RevitMCPCommandSet", "command.json");
+const OUTPUT = join(ROOT, "src", "RevitMCPPlugin", "tool_schemas.json");
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

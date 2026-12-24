@@ -1,9 +1,11 @@
 # =============================================================================
-# Node.js / TypeScript (server/)
+# Node.js / TypeScript (src/server/)
 # =============================================================================
-server/node_modules/
-server/build/
-server/revit-data.db
+src/server/node_modules/
+src/server/build/
+src/server/revit-data.db
+src/server/runtime/
+dist/
 
 # Environment variables
 .env
